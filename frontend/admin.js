@@ -116,19 +116,19 @@ els.bannerImageFile.addEventListener("change", async (e) => {
   }
 });
 
+function buildCategoryOptionsHtml(selectedId = "") {
+  const opts = [`<option value="">— Sans catégorie —</option>`];
+  categoriesCache.forEach((c) => {
+    const isSel = String(c.id) === String(selectedId) ? "selected" : "";
+    opts.push(`<option value="${c.id}" ${isSel}>${c.name}</option>`);
+  });
+  return opts.join("");
+}
+
 function renderCategoriesSelectAndList() {
   if (els.prodCategory) {
     const currentVal = els.prodCategory.value;
-    els.prodCategory.innerHTML = `<option value="">— Sans catégorie —</option>`;
-    categoriesCache.forEach((c) => {
-      const opt = document.createElement("option");
-      opt.value = c.id;
-      opt.textContent = c.name;
-      els.prodCategory.appendChild(opt);
-    });
-    if (currentVal) {
-      els.prodCategory.value = currentVal;
-    }
+    els.prodCategory.innerHTML = buildCategoryOptionsHtml(currentVal);
   }
 
   if (els.categoriesList) {
@@ -159,7 +159,7 @@ async function loadCategoriesForSelect() {
     categoriesCache = Array.isArray(cats) ? cats : [];
     renderCategoriesSelectAndList();
   } catch {
-    // Garde le cache actuel en cas d'erreur réseau
+    // Garde le cache actuel
   }
 }
 
@@ -291,14 +291,8 @@ async function loadCatalog() {
     return;
   }
 
-  const catMap = new Map(categoriesCache.map((c) => [String(c.id), c.name]));
-
   products.forEach((p) => {
     const unitText = p.unit_label || "unité";
-    const catLabel =
-      p.category_id != null && catMap.has(String(p.category_id))
-        ? catMap.get(String(p.category_id))
-        : "Sans catégorie";
     const row = document.createElement("div");
     row.className = "order-card";
     row.innerHTML = `
@@ -307,10 +301,13 @@ async function loadCatalog() {
           ${p.image_url ? `<img src="${p.image_url}" alt="${p.name}" style="width:48px; height:48px; border-radius:8px; object-fit:cover;" />` : ""}
           <div>
             <strong>#${p.id} — ${p.name}</strong>
-            <div class="hint">Rayon : ${catLabel} • Unité : ${unitText} (pas ${p.unit_step ?? 1})${p.description ? ` — ${p.description}` : ""}</div>
+            <div class="hint">Unité : ${unitText} (pas ${p.unit_step ?? 1})${p.description ? ` — ${p.description}` : ""}</div>
           </div>
         </div>
         <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <select id="p-cat-${p.id}" style="width:165px;">
+            ${buildCategoryOptionsHtml(p.category_id ?? "")}
+          </select>
           <input type="number" id="p-price-${p.id}" value="${p.price}" style="width:110px;" />
           <input type="number" id="p-stock-${p.id}" value="${p.stock}" style="width:85px;" />
           <label style="flex-direction:row; gap:4px; font-size:0.82rem;">
@@ -329,7 +326,9 @@ async function loadCatalog() {
 }
 
 async function updateProduct(id) {
+  const catVal = document.getElementById(`p-cat-${id}`).value;
   const payload = {
+    category_id: catVal ? Number(catVal) : null,
     price: Number(document.getElementById(`p-price-${id}`).value),
     stock: Number(document.getElementById(`p-stock-${id}`).value),
     is_sponsored: document.getElementById(`p-spon-${id}`).checked

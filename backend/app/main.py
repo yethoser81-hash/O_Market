@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 
 from . import models, schemas
 from .auth import router as auth_router
-from .database import Base, engine, get_db
+from .database import Base, SessionLocal, engine, get_db
 from .security import require_staff_access
 
 Base.metadata.create_all(bind=engine)
@@ -23,6 +23,17 @@ SERVICE_FEE_FCFA = 100.0
 MIN_DELIVERY_FEE_FCFA = 1000.0
 INTERMEDIATE_DELIVERY_FEE_FCFA = 1500.0
 REMOTE_DELIVERY_FEE_FCFA = 2000.0
+
+DEFAULT_CATEGORIES = [
+    ("Boissons", "boissons"),
+    ("Viandes", "viandes"),
+    ("Poissons", "poissons"),
+    ("Huiles & Condiments", "huiles-condiments"),
+    ("Fruits & Légumes", "fruits-legumes"),
+    ("Céréales & Riz", "cereales-riz"),
+    ("Produits laitiers & Œufs", "produits-laitiers-oeufs"),
+    ("Épicerie & Conserves", "epicerie-conserves"),
+]
 
 REMOTE_ZONE_KEYWORDS = {
     "soba",
@@ -73,7 +84,7 @@ NUMBER_WORDS = {
 app = FastAPI(
     title="O'Market API",
     description="Backend officiel et sécurisé de la plateforme O'Market (Cameroun).",
-    version="1.5.0",
+    version="1.6.0",
 )
 
 app.add_middleware(
@@ -85,6 +96,25 @@ app.add_middleware(
 )
 
 app.include_router(auth_router)
+
+
+def seed_default_categories(db: Session) -> None:
+    """
+    Initialise les rayons standards en base si aucune catégorie n'est présente.
+    """
+    if db.query(models.Category).count() == 0:
+        for cat_name, cat_slug in DEFAULT_CATEGORIES:
+            db.add(models.Category(name=cat_name, slug=cat_slug))
+        db.commit()
+
+
+@app.on_event("startup")
+def on_startup_seed_categories():
+    db = SessionLocal()
+    try:
+        seed_default_categories(db)
+    finally:
+        db.close()
 
 
 def calculate_delivery_pricing(address: str, landmark: Optional[str]) -> Tuple[str, float]:
@@ -170,6 +200,7 @@ def head_root():
 # --- CATÉGORIES / RAYONS ---
 @app.get("/api/categories", response_model=List[schemas.CategoryOut])
 def list_categories(db: Session = Depends(get_db)):
+    seed_default_categories(db)
     return db.query(models.Category).order_by(models.Category.id.asc()).all()
 
 
