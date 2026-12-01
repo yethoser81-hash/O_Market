@@ -140,11 +140,11 @@
       background: rgba(255, 255, 255, 0.98);
       backdrop-filter: blur(8px);
       border-bottom: 1px solid var(--border);
-      padding: 8px 14px;
-      display: flex;
+      padding: 10px 12px;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
       align-items: center;
-      justify-content: space-between;
-      gap: 10px;
+      gap: 8px;
     }
 
     .header-left {
@@ -152,53 +152,64 @@
       flex-direction: column;
       align-items: flex-start;
       justify-content: center;
-      gap: 2px;
       min-width: 0;
     }
 
-    .header-logo-frame {
-      height: 46px;
-      width: 138px;
+    .header-center {
       display: flex;
       align-items: center;
-      justify-content: flex-start;
-      overflow: hidden;
+      justify-content: center;
+    }
+
+    .header-logo-frame {
+      height: 54px;
+      width: 176px;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 4px 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 3px 10px rgba(15, 36, 56, 0.06);
     }
 
     .header-logo-img {
-      height: 100%;
-      width: auto;
       max-width: 100%;
+      max-height: 100%;
+      width: auto;
+      height: auto;
       object-fit: contain;
       display: block;
     }
 
     .mini-logo-fallback {
-      height: 40px;
-      padding: 0 12px;
-      border-radius: 11px;
-      background: var(--teal);
+      height: 46px;
+      padding: 0 16px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--teal), #12947f);
       color: #ffffff;
       font-weight: 800;
-      font-size: 0.95rem;
+      font-size: 1.05rem;
       display: grid;
       place-items: center;
     }
 
     .header-user {
       margin: 0;
-      font-size: 0.74rem;
+      font-size: 0.72rem;
       color: var(--ink-muted);
-      font-weight: 600;
+      font-weight: 700;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      max-width: 210px;
+      max-width: 100%;
     }
 
     .header-actions {
       display: flex;
       align-items: center;
+      justify-content: flex-end;
       gap: 6px;
       flex-shrink: 0;
     }
@@ -917,6 +928,10 @@
     <div id="main-app" class="hidden" style="display: flex; flex-direction: column; flex: 1;">
       <header class="app-header">
         <div class="header-left">
+          <p id="session-info" class="header-user"></p>
+        </div>
+
+        <div class="header-center">
           <div class="header-logo-frame" id="header-logo-frame">
             <img
               src="./pictures/logo.JPG"
@@ -926,11 +941,11 @@
             />
           </div>
           <div id="header-logo-fallback" class="mini-logo-fallback hidden">O'Market</div>
-          <p id="session-info" class="header-user"></p>
         </div>
+
         <div class="header-actions">
           <span id="net-badge" class="status-dot">En ligne</span>
-          <button id="logout-btn" class="btn btn-ghost" type="button" style="padding: 6px 10px; font-size: 0.78rem;">Quitter</button>
+          <button id="logout-btn" class="btn btn-ghost" type="button" style="padding: 6px 9px; font-size: 0.75rem;">Quitter</button>
         </div>
       </header>
 
@@ -1272,7 +1287,7 @@
     }
 
     function stripAccents(str) {
-      return (str || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+      return (str || "").normalize("NFD").replace(/[̀-ͯ]/g, "");
     }
 
     function haversineKm(lat1, lng1, lat2, lng2) {
@@ -1506,7 +1521,7 @@
         .replace(/h/g, "")
         .replace(/z/g, "s")
         .replace(/w/g, "v")
-        .replace(/([a-z])\1+/g, "$1");
+        .replace(/([a-z]) +/g, "$1");
       if (w.length > 3) {
         w = w.replace(/[ets]$/, "");
       }
@@ -1600,7 +1615,7 @@
           qty = parseFloat(numM[1].replace(",", ".")) || qty;
         } else {
           for (const [nw, val] of Object.entries(NUM_WORDS)) {
-            if (new RegExp(`\\b${nw}\\b`).test(win)) {
+            if (new RegExp(`\b${nw}\b`).test(win)) {
               qty = val;
               break;
             }
