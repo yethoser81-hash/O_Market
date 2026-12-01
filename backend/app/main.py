@@ -30,7 +30,7 @@ MAX_BASE_DISTANCE_KM = 10.0
 # Deux points "zéro" de référence à Yaoundé (Marché Mokolo et Marché Fondis / Mfoundi)
 HUB_POINTS: Dict[str, Tuple[float, float]] = {
     "Marché Mokolo": (3.8755, 11.5008),
-    "Marché mfoundi": (3.8618, 11.5194),
+    "Marché Mfoundi": (3.8618, 11.5194),
 }
 
 # Coordonnées approximatives de quartiers de Yaoundé pour estimation quand le GPS exact n'est pas transmis
@@ -318,7 +318,7 @@ def calculate_delivery_pricing_from_hubs(
 ) -> Tuple[str, float, float, str, Tuple[float, float], Tuple[float, float]]:
     d_lat, d_lng, _src = resolve_destination_coords(address, landmark, dest_lat, dest_lng)
 
-    best_hub = "Marché Fondis"
+    best_hub = "Marché Mfoundi"
     best_hub_coords = HUB_POINTS[best_hub]
     best_dist = float("inf")
 
