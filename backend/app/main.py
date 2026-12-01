@@ -30,7 +30,7 @@ MAX_BASE_DISTANCE_KM = 10.0
 # Deux points "zéro" de référence à Yaoundé (Marché Mokolo et Marché Fondis / Mfoundi)
 HUB_POINTS: Dict[str, Tuple[float, float]] = {
     "Marché Mokolo": (3.8755, 11.5008),
-    "Marché Fondis": (3.8618, 11.5194),
+    "Marché mfoundi": (3.8618, 11.5194),
 }
 
 # Coordonnées approximatives de quartiers de Yaoundé pour estimation quand le GPS exact n'est pas transmis
@@ -160,13 +160,66 @@ app.add_middleware(
 app.include_router(auth_router)
 
 
+def strip_accents(value: str) -> str:
+    normalized = unicodedata.normalize("NFD", value or "")
+    return "".join(ch for ch in normalized if unicodedata.category(ch) != "Mn")
+
+
+def _match_default_category_id(
+    old_cat_name: Optional[str], created_cats: List[models.Category]
+) -> Optional[int]:
+    if not old_cat_name:
+        return None
+    norm_old = strip_accents(old_cat_name).lower().strip()
+    by_slug = {c.slug: c.id for c in created_cats if c.slug}
+
+    if "boisson" in norm_old:
+        return by_slug.get("boissons")
+    if "viande" in norm_old:
+        return by_slug.get("viandes")
+    if "poisson" in norm_old:
+        return by_slug.get("poissons")
+    if "huile" in norm_old or "condiment" in norm_old or "epice" in norm_old:
+        return by_slug.get("huiles-condiments")
+    if "fruit" in norm_old or "legume" in norm_old or "vivre" in norm_old:
+        return by_slug.get("fruits-legumes")
+    if "cereale" in norm_old or "riz" in norm_old or "graine" in norm_old:
+        return by_slug.get("cereales-riz")
+    if "lait" in norm_old or "oeuf" in norm_old or "œuf" in norm_old:
+        return by_slug.get("produits-laitiers-oeufs")
+    if "epicerie" in norm_old or "conserve" in norm_old:
+        return by_slug.get("epicerie-conserves")
+    return None
+
+
 def seed_default_categories(db: Session, force_reset: bool = False) -> None:
     if force_reset or db.query(models.Category).count() == 0:
+        old_cats_by_id = {
+            c.id: c.name for c in db.query(models.Category).all()
+        }
+        product_old_cat_names = {
+            p.id: old_cats_by_id.get(p.category_id)
+            for p in db.query(models.Product).all()
+        }
+
         db.query(models.Product).update({models.Product.category_id: None})
         db.query(models.Category).delete()
         db.flush()
+
+        created_cats: List[models.Category] = []
         for cat_name, cat_slug in DEFAULT_CATEGORIES:
-            db.add(models.Category(name=cat_name, slug=cat_slug))
+            cat_obj = models.Category(name=cat_name, slug=cat_slug)
+            db.add(cat_obj)
+            created_cats.append(cat_obj)
+        db.flush()
+
+        for prod in db.query(models.Product).all():
+            mapped_id = _match_default_category_id(
+                product_old_cat_names.get(prod.id), created_cats
+            )
+            if mapped_id is not None:
+                prod.category_id = mapped_id
+
         db.commit()
 
 
@@ -177,11 +230,6 @@ def on_startup_seed_categories():
         seed_default_categories(db, force_reset=False)
     finally:
         db.close()
-
-
-def strip_accents(value: str) -> str:
-    normalized = unicodedata.normalize("NFD", value or "")
-    return "".join(ch for ch in normalized if unicodedata.category(ch) != "Mn")
 
 
 def phonetic_fr_africa(word: str) -> str:
@@ -384,6 +432,16 @@ def list_categories(db: Session = Depends(get_db)):
     dependencies=[Depends(require_staff_access)],
 )
 def reset_default_categories(db: Session = Depends(get_db)):
+    seed_default_categories(db, force_reset=True)
+    return db.query(models.Category).order_by(models.Category.id.asc()).all()
+
+
+@app.post(
+    "/api/categories/sync-defaults",
+    response_model=List[schemas.CategoryOut],
+    dependencies=[Depends(require_staff_access)],
+)
+def sync_default_categories(db: Session = Depends(get_db)):
     seed_default_categories(db, force_reset=True)
     return db.query(models.Category).order_by(models.Category.id.asc()).all()
 
