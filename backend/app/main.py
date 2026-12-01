@@ -36,7 +36,6 @@ HUB_POINTS: Dict[str, Tuple[float, float]] = {
 # Coordonnées approximatives de quartiers de Yaoundé pour estimation quand le GPS exact n'est pas transmis
 QUARTIER_COORDS: Dict[str, Tuple[float, float]] = {
     "mokolo": (3.8755, 11.5008),
-    "fondis": (3.8618, 11.5194),
     "mfoundi": (3.8618, 11.5194),
     "tsinga": (3.8845, 11.5045),
     "nlongkak": (3.8820, 11.5165),
@@ -147,7 +146,7 @@ class DriverLocationUpdate(BaseModel):
 app = FastAPI(
     title="O'Market API",
     description="Backend officiel et sécurisé de la plateforme O'Market (Cameroun).",
-    version="1.8.0",
+    version="1.9.0",
 )
 
 app.add_middleware(
@@ -161,8 +160,11 @@ app.add_middleware(
 app.include_router(auth_router)
 
 
-def seed_default_categories(db: Session) -> None:
-    if db.query(models.Category).count() == 0:
+def seed_default_categories(db: Session, force_reset: bool = False) -> None:
+    if force_reset or db.query(models.Category).count() == 0:
+        db.query(models.Product).update({models.Product.category_id: None})
+        db.query(models.Category).delete()
+        db.flush()
         for cat_name, cat_slug in DEFAULT_CATEGORIES:
             db.add(models.Category(name=cat_name, slug=cat_slug))
         db.commit()
@@ -172,7 +174,7 @@ def seed_default_categories(db: Session) -> None:
 def on_startup_seed_categories():
     db = SessionLocal()
     try:
-        seed_default_categories(db)
+        seed_default_categories(db, force_reset=False)
     finally:
         db.close()
 
@@ -257,7 +259,6 @@ def resolve_destination_coords(
         if q_key in combined:
             return qlat, qlng, f"quartier:{q_key}"
 
-    # Point par défaut près du centre de Yaoundé (<= 10 km des deux marchés repères)
     return 3.8680, 11.5150, "estimation_centre"
 
 
@@ -267,13 +268,6 @@ def calculate_delivery_pricing_from_hubs(
     dest_lat: Optional[float] = None,
     dest_lng: Optional[float] = None,
 ) -> Tuple[str, float, float, str, Tuple[float, float], Tuple[float, float]]:
-    """
-    Calcule la distance depuis le plus proche des deux points de départ :
-    Marché Fondis ou Marché Mokolo.
-    - <= 10 km : 1 000 FCFA
-    - > 10 km  : 1 500 FCFA
-    Retourne : (libelle_zone, frais_fcfa, distance_km, hub_nom, hub_coords, dest_coords)
-    """
     d_lat, d_lng, _src = resolve_destination_coords(address, landmark, dest_lat, dest_lng)
 
     best_hub = "Marché Fondis"
@@ -281,7 +275,6 @@ def calculate_delivery_pricing_from_hubs(
     best_dist = float("inf")
 
     for hub_name, (h_lat, h_lng) in HUB_POINTS.items():
-        # Facteur routier urbain léger (1.18) sur la distance orthodromique
         dist_km = round(haversine_km(h_lat, h_lng, d_lat, d_lng) * 1.18, 2)
         if dist_km < best_dist:
             best_dist = dist_km
@@ -381,7 +374,17 @@ def get_delivery_quote(
 # --- CATÉGORIES / RAYONS ---
 @app.get("/api/categories", response_model=List[schemas.CategoryOut])
 def list_categories(db: Session = Depends(get_db)):
-    seed_default_categories(db)
+    seed_default_categories(db, force_reset=False)
+    return db.query(models.Category).order_by(models.Category.id.asc()).all()
+
+
+@app.post(
+    "/api/categories/reset-defaults",
+    response_model=List[schemas.CategoryOut],
+    dependencies=[Depends(require_staff_access)],
+)
+def reset_default_categories(db: Session = Depends(get_db)):
+    seed_default_categories(db, force_reset=True)
     return db.query(models.Category).order_by(models.Category.id.asc()).all()
 
 
@@ -410,6 +413,58 @@ def create_category(payload: schemas.CategoryCreate, db: Session = Depends(get_d
     db.commit()
     db.refresh(category)
     return category
+
+
+@app.patch(
+    "/api/categories/{category_id}",
+    response_model=schemas.CategoryOut,
+    dependencies=[Depends(require_staff_access)],
+)
+def update_category(
+    category_id: int, payload: schemas.CategoryUpdate, db: Session = Depends(get_db)
+):
+    category = db.query(models.Category).filter(models.Category.id == category_id).first()
+    if not category:
+        raise HTTPException(status_code=404, detail="Catégorie introuvable.")
+
+    if payload.name is not None:
+        clean_name = payload.name.strip()
+        if not clean_name:
+            raise HTTPException(status_code=400, detail="Le nom ne peut pas être vide.")
+        category.name = clean_name
+        if not payload.slug:
+            category.slug = re.sub(
+                r"[^a-z0-9]+", "-", strip_accents(clean_name).lower()
+            ).strip("-")
+
+    if payload.slug is not None and payload.slug.strip():
+        category.slug = re.sub(
+            r"[^a-z0-9]+", "-", strip_accents(payload.slug.strip()).lower()
+        ).strip("-")
+
+    if payload.icon_url is not None:
+        category.icon_url = payload.icon_url.strip() or None
+
+    db.commit()
+    db.refresh(category)
+    return category
+
+
+@app.delete(
+    "/api/categories/{category_id}",
+    dependencies=[Depends(require_staff_access)],
+)
+def delete_category(category_id: int, db: Session = Depends(get_db)):
+    category = db.query(models.Category).filter(models.Category.id == category_id).first()
+    if not category:
+        raise HTTPException(status_code=404, detail="Catégorie introuvable.")
+
+    db.query(models.Product).filter(models.Product.category_id == category_id).update(
+        {models.Product.category_id: None}
+    )
+    db.delete(category)
+    db.commit()
+    return {"success": True, "deleted_id": category_id}
 
 
 # --- GESTION DES RÔLES ÉQUIPE ---
@@ -862,6 +917,22 @@ def update_order_status(
     db.commit()
     db.refresh(order)
     return _build_order_out(db, order)
+
+
+@app.delete(
+    "/api/orders/{order_id}",
+    dependencies=[Depends(require_staff_access)],
+)
+def delete_order(order_id: int, db: Session = Depends(get_db)):
+    order = db.query(models.Order).filter(models.Order.id == order_id).first()
+    if not order:
+        raise HTTPException(status_code=404, detail="Commande introuvable.")
+
+    ORDER_LIVE_TRACKING.pop(order_id, None)
+    db.query(models.OrderItem).filter(models.OrderItem.order_id == order_id).delete()
+    db.delete(order)
+    db.commit()
+    return {"success": True, "deleted_order_id": order_id}
 
 
 if FRONTEND_DIR.is_dir():

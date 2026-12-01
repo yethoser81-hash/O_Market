@@ -21,6 +21,7 @@ const els = {
   prodImageFile: document.getElementById("prod-image-file"),
   prodImagePreview: document.getElementById("prod-image-preview"),
   createCategoryForm: document.getElementById("create-category-form"),
+  resetCategoriesBtn: document.getElementById("reset-categories-btn"),
   catName: document.getElementById("cat-name"),
   categoriesList: document.getElementById("admin-categories-list"),
   createBannerForm: document.getElementById("create-banner-form"),
@@ -145,7 +146,46 @@ function renderCategoriesSelectAndList() {
           <strong>#${c.id} — ${c.name}</strong>
           ${c.slug ? `<div class="hint">/${c.slug}</div>` : ""}
         </div>
+        <div style="display:flex; gap:6px; flex-shrink:0;">
+          <button type="button" class="btn btn-light edit-cat-btn">Modifier</button>
+          <button type="button" class="btn btn-secondary del-cat-btn">Supprimer</button>
+        </div>
       `;
+
+      row.querySelector(".edit-cat-btn").addEventListener("click", async () => {
+        const nextName = window.prompt("Nouveau nom de la catégorie :", c.name);
+        if (!nextName || !nextName.trim()) return;
+        const r = await fetch(`${API_BASE_URL}/api/categories/${c.id}`, {
+          method: "PATCH",
+          headers: authHeaders(),
+          body: JSON.stringify({ name: nextName.trim() })
+        });
+        if (r.ok) {
+          notify(`Catégorie #${c.id} modifiée.`);
+          await loadCategoriesForSelect();
+          loadCatalog();
+        } else {
+          const err = await r.json().catch(() => ({}));
+          notify(err.detail || "Modification impossible.", "error");
+        }
+      });
+
+      row.querySelector(".del-cat-btn").addEventListener("click", async () => {
+        if (!window.confirm(`Supprimer la catégorie « ${c.name} » ?`)) return;
+        const r = await fetch(`${API_BASE_URL}/api/categories/${c.id}`, {
+          method: "DELETE",
+          headers: authHeaders()
+        });
+        if (r.ok) {
+          notify(`Catégorie « ${c.name} » supprimée.`);
+          await loadCategoriesForSelect();
+          loadCatalog();
+        } else {
+          const err = await r.json().catch(() => ({}));
+          notify(err.detail || "Suppression impossible.", "error");
+        }
+      });
+
       els.categoriesList.appendChild(row);
     });
   }
@@ -162,6 +202,26 @@ async function loadCategoriesForSelect() {
     // Garde le cache actuel
   }
 }
+
+els.resetCategoriesBtn?.addEventListener("click", async () => {
+  if (!window.confirm("Supprimer les catégories actuelles et charger la liste officielle de main.py ?")) {
+    return;
+  }
+  const res = await fetch(`${API_BASE_URL}/api/categories/reset-defaults`, {
+    method: "POST",
+    headers: authHeaders()
+  });
+  if (res.ok) {
+    const cats = await res.json();
+    categoriesCache = Array.isArray(cats) ? cats : [];
+    renderCategoriesSelectAndList();
+    loadCatalog();
+    notify("Liste officielle des catégories chargée depuis main.py.");
+  } else {
+    const err = await res.json().catch(() => ({}));
+    notify(err.detail || "Erreur lors de la réinitialisation des catégories.", "error");
+  }
+});
 
 els.createCategoryForm?.addEventListener("submit", async (e) => {
   e.preventDefault();
@@ -394,6 +454,7 @@ async function loadOrders() {
             <option value="delivered" ${o.status === "delivered" ? "selected" : ""}>delivered</option>
           </select>
           <button class="btn btn-primary" type="button" data-order-save="${o.id}">Mettre à jour</button>
+          <button class="btn btn-secondary" type="button" data-order-del="${o.id}">Supprimer</button>
         </div>
       </div>
       <div class="hint">Adresse : ${o.delivery_address} (${o.delivery_zone || "standard"}) — Repère : ${o.landmark || "-"}</div>
@@ -401,6 +462,7 @@ async function loadOrders() {
       <div class="hint">Articles : ${itemsSummary || "-"}</div>
     `;
     card.querySelector(`[data-order-save="${o.id}"]`).addEventListener("click", () => updateOrder(o.id));
+    card.querySelector(`[data-order-del="${o.id}"]`).addEventListener("click", () => deleteOrder(o.id));
     els.ordersList.appendChild(card);
   });
 }
@@ -420,6 +482,20 @@ async function updateOrder(id) {
     loadOrders();
   } else {
     notify("Mise à jour de commande refusée.", "error");
+  }
+}
+
+async function deleteOrder(id) {
+  if (!window.confirm(`Supprimer définitivement la commande #${id} ?`)) return;
+  const res = await fetch(`${API_BASE_URL}/api/orders/${id}`, {
+    method: "DELETE",
+    headers: { "X-Admin-Token": staffToken }
+  });
+  if (res.ok) {
+    notify(`Commande #${id} supprimée.`);
+    loadOrders();
+  } else {
+    notify("Suppression de commande refusée.", "error");
   }
 }
 

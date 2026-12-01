@@ -30,6 +30,12 @@ class CategoryCreate(BaseModel):
     icon_url: Optional[str] = None
 
 
+class CategoryUpdate(BaseModel):
+    name: Optional[str] = None
+    slug: Optional[str] = None
+    icon_url: Optional[str] = None
+
+
 class CategoryOut(BaseModel):
     id: int
     name: str

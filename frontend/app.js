@@ -1,5 +1,34 @@
 const API_BASE_URL = "https://o-market-8eu1.onrender.com";
 
+const HUBS = {
+  "Marché Mokolo": { lat: 3.8755, lng: 11.5008 },
+  "Marché mfoundi": { lat: 3.8618, lng: 11.5194 }
+};
+
+const QUARTIERS = {
+  mokolo: { lat: 3.8755, lng: 11.5008 },
+  mfoundi: { lat: 3.8618, lng: 11.5194 },
+  tsinga: { lat: 3.8845, lng: 11.5045 },
+  nlongkak: { lat: 3.8820, lng: 11.5165 },
+  etoudi: { lat: 3.9035, lng: 11.5230 },
+  emana: { lat: 3.9010, lng: 11.5390 },
+  mvan: { lat: 3.8280, lng: 11.5190 },
+  mendong: { lat: 3.8240, lng: 11.4740 },
+  biyem_assi: { lat: 3.8380, lng: 11.4860 },
+  melen: { lat: 3.8540, lng: 11.4910 },
+  ekounou: { lat: 3.8510, lng: 11.5350 },
+  odza: { lat: 3.8020, lng: 11.5190 },
+  nkolbisson: { lat: 3.8760, lng: 11.4610 },
+  soba: { lat: 3.9180, lng: 11.5520 },
+  nkolfoulou: { lat: 3.9480, lng: 11.5580 },
+  ngousso: { lat: 3.8920, lng: 11.5340 },
+  essos: { lat: 3.8740, lng: 11.5420 },
+  minboman: { lat: 3.8580, lng: 11.5640 },
+  ahala: { lat: 3.8120, lng: 11.5410 },
+  simbock: { lat: 3.7980, lng: 11.4720 },
+  oyomabang: { lat: 3.8940, lng: 11.4790 }
+};
+
 const state = {
   user: JSON.parse(localStorage.getItem("omarket_user") || "null"),
   products: [],
@@ -34,19 +63,38 @@ function formatFcfa(amount) {
   return `${Number(amount || 0).toLocaleString("fr-FR")} FCFA`;
 }
 
+function stripAccents(str) {
+  return (str || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+}
+
+function haversineKm(lat1, lng1, lat2, lng2) {
+  const r = 6371;
+  const dLat = ((lat2 - lat1) * Math.PI) / 180;
+  const dLng = ((lng2 - lng1) * Math.PI) / 180;
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos((lat1 * Math.PI) / 180) *
+      Math.cos((lat2 * Math.PI) / 180) *
+      Math.sin(dLng / 2) *
+      Math.sin(dLng / 2);
+  return 2 * r * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
 function estimateZoneFee(address = "", landmark = "") {
-  const txt = `${address} ${landmark}`.toLowerCase();
-  const remote = [
-    "soba", "nkolfoulou", "mbalmayo", "ekounou", "odza", "nkolbisson",
-    "ping", "minboman", "ahala", "nkoabang", "simbock", "oyomabang"
-  ];
-  const mid = [
-    "mvan", "emana", "mendong", "etoudi", "essos", "melen",
-    "biyem-assi", "biyem assi", "ekoudou", "nlongkak", "ngousso", "mokolo"
-  ];
-  if (remote.some((k) => txt.includes(k))) return 2000;
-  if (mid.some((k) => txt.includes(k))) return 1500;
-  return 1000;
+  const txt = stripAccents(`${address} ${landmark}`).toLowerCase();
+  let dest = { lat: 3.868, lng: 11.515 };
+  for (const [k, coords] of Object.entries(QUARTIERS)) {
+    if (txt.includes(k)) {
+      dest = coords;
+      break;
+    }
+  }
+  let minDist = Infinity;
+  for (const coords of Object.values(HUBS)) {
+    const dKm = haversineKm(coords.lat, coords.lng, dest.lat, dest.lng) * 1.18;
+    if (dKm < minDist) minDist = dKm;
+  }
+  return minDist <= 10 ? 1000 : 1500;
 }
 
 function showAlert(message, type = "success") {
@@ -209,7 +257,7 @@ function renderCart() {
   breakdown.style.marginTop = "8px";
   breakdown.innerHTML = `
     Articles : <strong>${formatFcfa(subtotal)}</strong><br />
-    Livraison estimée (min. 1 000 FCFA) : <strong>${formatFcfa(deliveryEst)}</strong><br />
+    Livraison estimée (≤ 10 km : 1 000 FCFA) : <strong>${formatFcfa(deliveryEst)}</strong><br />
     Frais de service O'Market : <strong>${formatFcfa(serviceFee)}</strong>
   `;
   els.cartItems.appendChild(breakdown);
