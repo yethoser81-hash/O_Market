@@ -203,7 +203,7 @@ async function loadCategoriesForSelect() {
     categoriesCache = Array.isArray(cats) ? cats : [];
     renderCategoriesSelectAndList();
   } catch {
-    // Garde le cache actuel
+    renderCategoriesSelectAndList();
   }
 }
 
