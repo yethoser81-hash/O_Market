@@ -22,6 +22,8 @@
       --teal-soft: #d9f1e7;
       --amber: #c26a00;
       --amber-soft: #fff7e6;
+      --blue: #1d4ed8;
+      --blue-soft: #eff6ff;
       --border: #dce6ee;
       --ok-bg: #e3f7ed;
       --ok-ink: #065f46;
@@ -706,14 +708,56 @@
       font-weight: 600;
     }
 
+    .delay-banner {
+      background: var(--amber-soft);
+      border: 1px solid #f7d68d;
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      font-size: 0.8rem;
+      color: #7c3f00;
+      font-weight: 700;
+      line-height: 1.35;
+    }
+
     .map-container {
       width: 100%;
-      height: 225px;
+      height: 245px;
       border-radius: var(--radius-md);
       border: 1px solid var(--border);
       overflow: hidden;
       margin-top: 8px;
       z-index: 1;
+    }
+
+    .track-meta-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .track-chip {
+      background: var(--bg-app);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      font-size: 0.78rem;
+    }
+
+    .track-chip strong {
+      display: block;
+      font-size: 0.86rem;
+      color: var(--ink);
+      margin-top: 2px;
+    }
+
+    .track-chip.live {
+      background: var(--blue-soft);
+      border-color: #bfdbfe;
+    }
+
+    .track-chip.live strong {
+      color: var(--blue);
     }
 
     .summary-box {
@@ -971,6 +1015,10 @@
             <h3>Mon Panier</h3>
             <div id="cart-lines" class="item-stack"></div>
 
+            <div class="delay-banner" style="margin-top: 8px;">
+              Délai de livraison : à partir de 1 heure (préparation au marché, prise en charge et trajet inclus).
+            </div>
+
             <div class="summary-box">
               <div class="summary-row">
                 <span>Sous-total articles</span>
@@ -984,6 +1032,10 @@
                 <span>Frais de service O'Market</span>
                 <strong id="sum-service">100 FCFA</strong>
               </div>
+              <div class="summary-row">
+                <span>Délai d'attente estimé</span>
+                <strong id="sum-eta">À partir de 1 h</strong>
+              </div>
               <div class="summary-total">
                 <span>Total à payer</span>
                 <span id="sum-total">0 FCFA</span>
@@ -991,7 +1043,7 @@
             </div>
 
             <div id="distance-quote-box" class="distance-info" style="margin-top: 10px;">
-              Base de calcul : Marché Fondis ou Marché Mokolo • ≤ 10 km = 1 000 FCFA • &gt; 10 km = 1 500 FCFA.
+              Base de calcul : Marché Fondis ou Marché Mokolo • ≤ 10 km = 1 000 FCFA • &gt; 10 km = 1 500 FCFA • Délai ≥ 1 h.
             </div>
 
             <form id="checkout-form" class="form-col" style="margin-top: 12px;">
@@ -1017,7 +1069,7 @@
                   <option value="card_international">Carte bancaire / Paiement international</option>
                 </select>
               </label>
-              <button type="submit" class="btn btn-primary full-w">Valider et pré-payer</button>
+              <button type="submit" class="btn btn-primary full-w">Valider et pré-payer (délai ≥ 1 h)</button>
             </form>
           </div>
         </section>
@@ -1026,13 +1078,14 @@
         <section id="view-history" class="view">
           <div class="card-box">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-              <h3 style="margin: 0;">Carte de suivi de transaction</h3>
+              <h3 style="margin: 0;">Carte de suivi du livreur</h3>
               <button id="refresh-track-btn" class="btn btn-soft" type="button" style="padding: 6px 10px; font-size: 0.78rem;">Rafraîchir</button>
             </div>
             <p id="tracking-summary" class="muted" style="margin: 0 0 6px;">
-              Sélectionnez une commande ci-dessous pour visualiser le trajet depuis le marché repère.
+              Sélectionnez une commande ci-dessous pour visualiser le parcours depuis le marché repère.
             </p>
             <div id="live-order-map" class="map-container"></div>
+            <div id="tracking-meta-grid" class="track-meta-grid"></div>
           </div>
 
           <div class="card-box">
@@ -1070,6 +1123,7 @@
     const BASE_FEE = 1000;
     const LONG_FEE = 1500;
     const MAX_BASE_KM = 10;
+    const MIN_DELIVERY_MINUTES = 60;
 
     const HUBS = {
       "Marché Mokolo": { lat: 3.8755, lng: 11.5008 },
@@ -1113,6 +1167,15 @@
     const NUM_WORDS = {
       un: 1, une: 1, deux: 2, trois: 3, quatre: 4, cinq: 5,
       six: 6, sept: 7, huit: 8, neuf: 9, dix: 10, demi: 0.5, demie: 0.5
+    };
+
+    const STATUS_LABELS = {
+      pending_payment: "En attente de pré-paiement",
+      paid: "Pré-payée • Préparation au marché",
+      processing: "En préparation au marché",
+      out_for_delivery: "Livreur en route",
+      delivered: "Livrée",
+      cancelled: "Annulée"
     };
 
     const state = {
@@ -1165,6 +1228,7 @@
       sumSubtotal: document.getElementById("sum-subtotal"),
       sumDelivery: document.getElementById("sum-delivery"),
       sumService: document.getElementById("sum-service"),
+      sumEta: document.getElementById("sum-eta"),
       sumTotal: document.getElementById("sum-total"),
       distanceQuoteBox: document.getElementById("distance-quote-box"),
       tabCartBadge: document.getElementById("tab-cart-badge"),
@@ -1177,14 +1241,34 @@
       reloadHistoryBtn: document.getElementById("reload-history-btn"),
       refreshTrackBtn: document.getElementById("refresh-track-btn"),
       trackingSummary: document.getElementById("tracking-summary"),
+      trackingMetaGrid: document.getElementById("tracking-meta-grid"),
       historyList: document.getElementById("history-list")
     };
 
     let leafletMap = null;
     let mapLayersGroup = null;
+    let trackingPollTimer = null;
 
     function fmt(val) {
       return `${Number(val || 0).toLocaleString("fr-FR")} FCFA`;
+    }
+
+    function formatDelayLabel(distKm = 0) {
+      const extraMinutes = Math.max(0, Math.round(Number(distKm || 0) * 3));
+      const totalMinutes = MIN_DELIVERY_MINUTES + extraMinutes;
+      const hours = Math.floor(totalMinutes / 60);
+      const mins = totalMinutes % 60;
+      const durationText = mins > 0 ? `${hours} h ${String(mins).padStart(2, "0")} min` : `${hours} h`;
+      const arrivalDate = new Date(Date.now() + totalMinutes * 60000);
+      const arrivalClock = arrivalDate.toLocaleTimeString("fr-FR", {
+        hour: "2-digit",
+        minute: "2-digit"
+      });
+      return {
+        durationText,
+        arrivalClock,
+        badgeText: `À partir de 1 h (${durationText} • vers ${arrivalClock})`
+      };
     }
 
     function stripAccents(str) {
@@ -1231,16 +1315,72 @@
       }
 
       const fee = minDist <= MAX_BASE_KM ? BASE_FEE : LONG_FEE;
+      const eta = formatDelayLabel(minDist);
       return {
         fee,
         distanceKm: minDist,
         hubName: closestHub,
         hubCoords: closestCoords,
-        destCoords: dest
+        destCoords: dest,
+        eta
       };
     }
 
-    function initOrUpdateTrackingMap(order) {
+    function getDriverRoutePoint(hCoords, dCoords, driverCoords, status) {
+      if (driverCoords && driverCoords.lat != null && driverCoords.lng != null) {
+        return {
+          lat: Number(driverCoords.lat),
+          lng: Number(driverCoords.lng),
+          note: driverCoords.note || "Position GPS du livreur en direct",
+          isLive: true
+        };
+      }
+      const progress =
+        status === "delivered"
+          ? 1
+          : status === "out_for_delivery"
+          ? 0.65
+          : status === "processing" || status === "paid"
+          ? 0.25
+          : 0.1;
+      return {
+        lat: hCoords.lat + (dCoords.lat - hCoords.lat) * progress,
+        lng: hCoords.lng + (dCoords.lng - hCoords.lng) * progress,
+        note:
+          status === "out_for_delivery"
+            ? "En chemin vers votre adresse (délai ≥ 1 h)"
+            : "Préparation au marché repère (délai ≥ 1 h)",
+        isLive: false
+      };
+    }
+
+    function renderTrackingMeta(order, tr, driverPt) {
+      if (!el.trackingMetaGrid) return;
+      const distKm = tr.distance_km ?? 0;
+      const eta = formatDelayLabel(distKm);
+      const statusLabel = order ? (STATUS_LABELS[order.status] || order.status) : "En attente";
+
+      el.trackingMetaGrid.innerHTML = `
+        <div class="track-chip">
+          <span class="muted">Marché départ</span>
+          <strong>${tr.hub_name || "Marché repère"}</strong>
+        </div>
+        <div class="track-chip">
+          <span class="muted">Délai de livraison</span>
+          <strong>À partir de 1 h (${eta.durationText})</strong>
+        </div>
+        <div class="track-chip live">
+          <span class="muted">Suivi livreur</span>
+          <strong>${driverPt.isLive ? "GPS en direct" : "Parcours estimé"}</strong>
+        </div>
+        <div class="track-chip">
+          <span class="muted">Statut commande</span>
+          <strong>${statusLabel}</strong>
+        </div>
+      `;
+    }
+
+    function initOrUpdateTrackingMap(order, liveTrackingData = null) {
       if (typeof L === "undefined") return;
       const mapEl = document.getElementById("live-order-map");
       if (!mapEl) return;
@@ -1260,13 +1400,18 @@
         ? computeDeliveryFromHubs(order.delivery_address, order.landmark)
         : computeDeliveryFromHubs(el.shipAddress.value, el.shipLandmark.value);
 
-      const tr = (order && order.tracking) || {
+      const baseTr = (order && order.tracking) || {
         hub_name: fallbackCalc.hubName,
         distance_km: fallbackCalc.distanceKm,
         hub_coords: fallbackCalc.hubCoords,
         dest_coords: fallbackCalc.destCoords,
         driver_coords: null
       };
+
+      const tr = liveTrackingData ? { ...baseTr, ...liveTrackingData } : baseTr;
+      const dCoords = tr.dest_coords || { lat: 3.868, lng: 11.515 };
+      const hCoords = tr.hub_coords || HUBS["Marché Fondis"];
+      const driverPt = getDriverRoutePoint(hCoords, dCoords, tr.driver_coords, order?.status);
 
       Object.entries(HUBS).forEach(([name, c]) => {
         const isSelectedHub = name === tr.hub_name;
@@ -1276,12 +1421,9 @@
           fillColor: isSelectedHub ? "#0b7a6b" : "#9ad6c7",
           fillOpacity: 0.9
         })
-          .bindPopup(`<strong>${name}</strong><br/>Point repère O'Market`)
+          .bindPopup(`<strong>${name}</strong><br/>Marché repère O'Market`)
           .addTo(mapLayersGroup);
       });
-
-      const dCoords = tr.dest_coords || { lat: 3.868, lng: 11.515 };
-      const hCoords = tr.hub_coords || HUBS["Marché Fondis"];
 
       L.circleMarker([dCoords.lat, dCoords.lng], {
         radius: 8,
@@ -1289,36 +1431,60 @@
         fillColor: "#f59e0b",
         fillOpacity: 0.95
       })
-        .bindPopup(`<strong>Destination</strong><br/>${order ? order.delivery_address : el.shipAddress.value || "Client"}`)
+        .bindPopup(`<strong>Destination</strong><br/>${order ? order.delivery_address : el.shipAddress.value || "Adresse client"}`)
         .addTo(mapLayersGroup);
 
-      const points = [
+      L.circleMarker([driverPt.lat, driverPt.lng], {
+        radius: 9,
+        color: "#1d4ed8",
+        fillColor: "#3b82f6",
+        fillOpacity: 1
+      })
+        .bindPopup(`<strong>Livreur</strong><br/>${driverPt.note}`)
+        .addTo(mapLayersGroup);
+
+      L.polyline(
+        [
+          [hCoords.lat, hCoords.lng],
+          [driverPt.lat, driverPt.lng],
+          [dCoords.lat, dCoords.lng]
+        ],
+        { color: "#0b7a6b", weight: 4, dashArray: "6, 6" }
+      ).addTo(mapLayersGroup);
+
+      const bounds = L.latLngBounds([
         [hCoords.lat, hCoords.lng],
+        [driverPt.lat, driverPt.lng],
         [dCoords.lat, dCoords.lng]
-      ];
-
-      if (tr.driver_coords && tr.driver_coords.lat != null && tr.driver_coords.lng != null) {
-        L.circleMarker([tr.driver_coords.lat, tr.driver_coords.lng], {
-          radius: 9,
-          color: "#1d4ed8",
-          fillColor: "#3b82f6",
-          fillOpacity: 1
-        })
-          .bindPopup(`<strong>Livreur en cours</strong><br/>${tr.driver_coords.note || "En route"}`)
-          .addTo(mapLayersGroup);
-        points.splice(1, 0, [tr.driver_coords.lat, tr.driver_coords.lng]);
-      }
-
-      L.polyline(points, { color: "#0b7a6b", weight: 4, dashArray: "6, 6" }).addTo(mapLayersGroup);
-
-      const bounds = L.latLngBounds(points);
+      ]);
       leafletMap.fitBounds(bounds, { padding: [26, 26], maxZoom: 15 });
 
+      const eta = formatDelayLabel(tr.distance_km ?? fallbackCalc.distanceKm);
       if (order) {
-        el.trackingSummary.textContent = `Commande #${order.id} • Départ ${tr.hub_name} • Distance estimée : ${tr.distance_km} km • Statut : ${order.status}`;
+        el.trackingSummary.textContent = `Commande #${order.id} • Départ ${tr.hub_name} • ${tr.distance_km} km • Livraison à partir de 1 h (${eta.durationText})`;
       } else {
-        el.trackingSummary.textContent = `Aperçu depuis ${tr.hub_name} • Distance estimée : ${tr.distance_km} km`;
+        el.trackingSummary.textContent = `Aperçu depuis ${tr.hub_name} • ${tr.distance_km} km • Livraison à partir de 1 h (${eta.durationText})`;
       }
+
+      renderTrackingMeta(order, tr, driverPt);
+    }
+
+    async function fetchOrderTracking(orderId) {
+      const ord = state.orders.find((x) => x.id === orderId) || null;
+      if (!ord) {
+        initOrUpdateTrackingMap(null);
+        return;
+      }
+      initOrUpdateTrackingMap(ord);
+      try {
+        const r = await fetch(`${API_URL}/api/orders/${orderId}/tracking`);
+        if (!r.ok) return;
+        const freshTracking = await r.json();
+        ord.tracking = { ...(ord.tracking || {}), ...freshTracking };
+        if (state.selectedOrderId === orderId) {
+          initOrUpdateTrackingMap(ord, freshTracking);
+        }
+      } catch {}
     }
 
     function phoneticFrAfrica(word) {
@@ -1495,7 +1661,7 @@
       el.appNotice.className = `notice ${kind}`;
       el.appNotice.classList.remove("hidden");
       clearTimeout(showAppNotice._t);
-      showAppNotice._t = setTimeout(() => el.appNotice.classList.add("hidden"), 4500);
+      showAppNotice._t = setTimeout(() => el.appNotice.classList.add("hidden"), 5000);
     }
 
     function syncGate() {
@@ -1629,7 +1795,7 @@
             ${b.image_url ? `<img src="${b.image_url}" alt="${b.title || "Promo"}" />` : ""}
             <div>
               <strong style="font-size:0.86rem;">${b.title || "Offre O'Market"}</strong>
-              <div class="muted">En vedette</div>
+              <div class="muted">Livraison dès 1 h</div>
             </div>
           `;
           el.promoBanners.appendChild(card);
@@ -1806,7 +1972,8 @@
       el.tabCartBadge.textContent = count;
 
       const calc = computeDeliveryFromHubs(el.shipAddress.value, el.shipLandmark.value);
-      el.distanceQuoteBox.textContent = `Plus proche : ${calc.hubName} • Distance estimée : ${calc.distanceKm} km → Livraison ${fmt(calc.fee)} (≤ ${MAX_BASE_KM} km = 1 000 FCFA).`;
+      el.distanceQuoteBox.textContent = `Plus proche : ${calc.hubName} • ${calc.distanceKm} km → Livraison ${fmt(calc.fee)} • Délai ${calc.eta.badgeText}.`;
+      el.sumEta.textContent = calc.eta.badgeText;
 
       if (!state.cart.length) {
         el.cartLines.innerHTML = `<p class="muted">Votre panier est vide.</p>`;
@@ -2036,10 +2203,11 @@
         return;
       }
 
+      const calc = computeDeliveryFromHubs(el.shipAddress.value, el.shipLandmark.value);
       const payload = {
         user_id: state.user?.id || null,
         delivery_address: el.shipAddress.value.trim(),
-        landmark: `${el.shipLandmark.value.trim()} | Pré-paiement : ${el.shipPayment.value}`,
+        landmark: `${el.shipLandmark.value.trim()} | Pré-paiement : ${el.shipPayment.value} | Délai ≥ 1 h`,
         items: state.cart.map((c) => ({
           product_id: c.product_id,
           product_name: c.product_name,
@@ -2061,8 +2229,9 @@
         state.gpsCoords = null;
         saveCart();
         el.checkoutForm.reset();
+        const eta = formatDelayLabel(data.distance_km ?? calc.distanceKm);
         showAppNotice(
-          `Commande #${data.order_id} créée (${fmt(data.total_amount)}) — Départ ${data.hub_name || "marché"} (${data.distance_km ?? ""} km).`
+          `Commande #${data.order_id} créée (${fmt(data.total_amount)}) — Départ ${data.hub_name || calc.hubName} • Livraison à partir de 1 h (${eta.durationText}).`
         );
         state.selectedOrderId = data.order_id;
         await loadHistory();
@@ -2073,8 +2242,7 @@
 
     function selectOrderForMap(orderId) {
       state.selectedOrderId = orderId;
-      const ord = state.orders.find((x) => x.id === orderId) || null;
-      initOrUpdateTrackingMap(ord);
+      fetchOrderTracking(orderId);
     }
 
     async function loadHistory() {
@@ -2099,6 +2267,10 @@
         el.historyList.innerHTML = "";
         state.orders.forEach((o) => {
           const isSel = o.id === state.selectedOrderId;
+          const distKm = o.tracking?.distance_km ?? computeDeliveryFromHubs(o.delivery_address, o.landmark).distanceKm;
+          const eta = formatDelayLabel(distKm);
+          const statusLabel = STATUS_LABELS[o.status] || o.status;
+
           const div = document.createElement("div");
           div.className = "order-history-card";
           if (isSel) div.style.borderColor = "var(--teal)";
@@ -2107,11 +2279,12 @@
               <strong>Commande #${o.id}</strong>
               <strong>${fmt(o.total_amount)}</strong>
             </div>
-            <div class="muted">Statut : ${o.status} • Paiement : ${o.payment_status}</div>
-            <div class="muted">Zone ${o.delivery_zone} : Articles ${fmt(o.items_subtotal)} + Livraison ${fmt(o.delivery_fee)} + Frais ${fmt(o.service_fee)}</div>
+            <div class="muted">${statusLabel} • Paiement : ${o.payment_status}</div>
+            <div class="muted">Délai : À partir de 1 h (${eta.durationText}) • ${o.delivery_zone}</div>
+            <div class="muted">Articles ${fmt(o.items_subtotal)} + Livraison ${fmt(o.delivery_fee)} + Frais ${fmt(o.service_fee)}</div>
             <div style="margin-top:8px;">
               <button type="button" class="btn btn-soft track-btn" style="padding:5px 10px; font-size:0.76rem;">
-                ${isSel ? "Affichée sur la carte" : "Suivre sur la carte"}
+                ${isSel ? "Affichée sur la carte" : "Suivre le livreur"}
               </button>
             </div>
           `;
@@ -2126,6 +2299,16 @@
       } catch (err) {
         el.historyList.innerHTML = `<p class="muted">${err.message}</p>`;
       }
+    }
+
+    function startTrackingPolling() {
+      clearInterval(trackingPollTimer);
+      trackingPollTimer = setInterval(() => {
+        const historyVisible = document.getElementById("view-history")?.classList.contains("active");
+        if (historyVisible && state.selectedOrderId) {
+          fetchOrderTracking(state.selectedOrderId);
+        }
+      }, 15000);
     }
 
     document.querySelectorAll(".mode-tab").forEach((t) => {
@@ -2154,7 +2337,7 @@
 
     el.reloadHistoryBtn.addEventListener("click", loadHistory);
     el.refreshTrackBtn.addEventListener("click", () => {
-      if (state.selectedOrderId) selectOrderForMap(state.selectedOrderId);
+      if (state.selectedOrderId) fetchOrderTracking(state.selectedOrderId);
       else initOrUpdateTrackingMap(null);
     });
 
@@ -2165,6 +2348,7 @@
       loadBanners();
       loadProducts();
       loadHistory();
+      startTrackingPolling();
     }
 
     syncGate();
