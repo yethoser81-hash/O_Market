@@ -36,6 +36,7 @@ const els = {
 };
 
 function notify(message, type = "success") {
+  if (!els.alertBox) return;
   els.alertBox.textContent = message;
   els.alertBox.className = `alert alert-${type}`;
   els.alertBox.classList.remove("hidden");
@@ -53,13 +54,13 @@ function authHeaders(extra = {}) {
 
 function setLockedState(unlocked) {
   if (unlocked) {
-    els.gatePanel.classList.add("hidden");
-    els.workspacePanel.classList.remove("hidden");
-    els.lockBtn.classList.remove("hidden");
+    els.gatePanel?.classList.add("hidden");
+    els.workspacePanel?.classList.remove("hidden");
+    els.lockBtn?.classList.remove("hidden");
   } else {
-    els.gatePanel.classList.remove("hidden");
-    els.workspacePanel.classList.add("hidden");
-    els.lockBtn.classList.add("hidden");
+    els.gatePanel?.classList.remove("hidden");
+    els.workspacePanel?.classList.add("hidden");
+    els.lockBtn?.classList.add("hidden");
   }
 }
 
@@ -85,33 +86,37 @@ function compressImageToBase64(file, maxWidth = 720, quality = 0.78) {
   });
 }
 
-els.prodImageFile.addEventListener("change", async (e) => {
+els.prodImageFile?.addEventListener("change", async (e) => {
   const file = e.target.files && e.target.files[0];
   if (!file) {
     uploadedProductImageData = null;
-    els.prodImagePreview.classList.add("hidden");
+    els.prodImagePreview?.classList.add("hidden");
     return;
   }
   try {
     uploadedProductImageData = await compressImageToBase64(file);
-    els.prodImagePreview.src = uploadedProductImageData;
-    els.prodImagePreview.classList.remove("hidden");
+    if (els.prodImagePreview) {
+      els.prodImagePreview.src = uploadedProductImageData;
+      els.prodImagePreview.classList.remove("hidden");
+    }
   } catch {
     notify("Impossible de lire l'image sélectionnée.", "error");
   }
 });
 
-els.bannerImageFile.addEventListener("change", async (e) => {
+els.bannerImageFile?.addEventListener("change", async (e) => {
   const file = e.target.files && e.target.files[0];
   if (!file) {
     uploadedBannerImageData = null;
-    els.bannerImagePreview.classList.add("hidden");
+    els.bannerImagePreview?.classList.add("hidden");
     return;
   }
   try {
     uploadedBannerImageData = await compressImageToBase64(file, 960, 0.8);
-    els.bannerImagePreview.src = uploadedBannerImageData;
-    els.bannerImagePreview.classList.remove("hidden");
+    if (els.bannerImagePreview) {
+      els.bannerImagePreview.src = uploadedBannerImageData;
+      els.bannerImagePreview.classList.remove("hidden");
+    }
   } catch {
     notify("Impossible de lire l'image de bannière.", "error");
   }
@@ -203,23 +208,35 @@ async function loadCategoriesForSelect() {
   }
 }
 
-els.resetCategoriesBtn?.addEventListener("click", async () => {
-  if (!window.confirm("Supprimer les catégories actuelles et charger la liste officielle de main.py ?")) {
+async function triggerResetCategories() {
+  if (!staffToken) {
+    notify("Session verrouillée : saisissez d'abord la clé opérateur.", "error");
     return;
   }
   const res = await fetch(`${API_BASE_URL}/api/categories/reset-defaults`, {
     method: "POST",
-    headers: authHeaders()
+    headers: { "X-Admin-Token": staffToken }
   });
   if (res.ok) {
     const cats = await res.json();
     categoriesCache = Array.isArray(cats) ? cats : [];
     renderCategoriesSelectAndList();
-    loadCatalog();
+    await loadCatalog();
     notify("Liste officielle des catégories chargée depuis main.py.");
   } else {
     const err = await res.json().catch(() => ({}));
-    notify(err.detail || "Erreur lors de la réinitialisation des catégories.", "error");
+    notify(err.detail || `Erreur HTTP ${res.status} lors de la réinitialisation.`, "error");
+  }
+}
+
+els.resetCategoriesBtn?.addEventListener("click", async () => {
+  await triggerResetCategories();
+});
+
+document.addEventListener("click", async (e) => {
+  const btn = e.target.closest("#reset-categories-btn");
+  if (btn && btn !== els.resetCategoriesBtn) {
+    await triggerResetCategories();
   }
 });
 
@@ -268,7 +285,7 @@ async function verifyAndLoad() {
   await Promise.all([loadCategoriesForSelect(), loadCatalog(), loadOrders(), loadUsers()]);
 }
 
-els.unlockForm.addEventListener("submit", async (e) => {
+els.unlockForm?.addEventListener("submit", async (e) => {
   e.preventDefault();
   staffToken = els.tokenInput.value.trim();
   sessionStorage.setItem(TOKEN_STORAGE_KEY, staffToken);
@@ -276,14 +293,14 @@ els.unlockForm.addEventListener("submit", async (e) => {
   await verifyAndLoad();
 });
 
-els.lockBtn.addEventListener("click", () => {
+els.lockBtn?.addEventListener("click", () => {
   staffToken = "";
   sessionStorage.removeItem(TOKEN_STORAGE_KEY);
   setLockedState(false);
   notify("Session verrouillée.");
 });
 
-els.createProductForm.addEventListener("submit", async (e) => {
+els.createProductForm?.addEventListener("submit", async (e) => {
   e.preventDefault();
   const payload = {
     category_id: els.prodCategory.value ? Number(els.prodCategory.value) : null,
@@ -306,7 +323,7 @@ els.createProductForm.addEventListener("submit", async (e) => {
   if (res.ok) {
     e.target.reset();
     uploadedProductImageData = null;
-    els.prodImagePreview.classList.add("hidden");
+    els.prodImagePreview?.classList.add("hidden");
     notify("Produit et image enregistrés en base.");
     loadCatalog();
   } else {
@@ -314,7 +331,7 @@ els.createProductForm.addEventListener("submit", async (e) => {
   }
 });
 
-els.createBannerForm.addEventListener("submit", async (e) => {
+els.createBannerForm?.addEventListener("submit", async (e) => {
   e.preventDefault();
   if (!uploadedBannerImageData) {
     notify("Veuillez sélectionner une image de bannière.", "error");
@@ -334,7 +351,7 @@ els.createBannerForm.addEventListener("submit", async (e) => {
   if (res.ok) {
     e.target.reset();
     uploadedBannerImageData = null;
-    els.bannerImagePreview.classList.add("hidden");
+    els.bannerImagePreview?.classList.add("hidden");
     notify("Bannière enregistrée en base.");
   } else {
     notify("Erreur lors de l'ajout de la bannière.", "error");
@@ -344,6 +361,7 @@ els.createBannerForm.addEventListener("submit", async (e) => {
 async function loadCatalog() {
   const res = await fetch(`${API_BASE_URL}/api/products`);
   const products = res.ok ? await res.json() : [];
+  if (!els.productsList) return;
   els.productsList.innerHTML = "";
 
   if (!products.length) {
@@ -424,6 +442,7 @@ async function loadOrders() {
     headers: { "X-Admin-Token": staffToken }
   });
   const orders = res.ok ? await res.json() : [];
+  if (!els.ordersList) return;
   els.ordersList.innerHTML = "";
 
   if (!orders.length) {
@@ -548,10 +567,8 @@ async function updateUserRole(userId) {
   }
 }
 
-els.reloadCatalogBtn.addEventListener("click", loadCatalog);
-els.reloadOrdersBtn.addEventListener("click", loadOrders);
-if (els.reloadUsersBtn) {
-  els.reloadUsersBtn.addEventListener("click", loadUsers);
-}
+els.reloadCatalogBtn?.addEventListener("click", loadCatalog);
+els.reloadOrdersBtn?.addEventListener("click", loadOrders);
+els.reloadUsersBtn?.addEventListener("click", loadUsers);
 
 verifyAndLoad();
