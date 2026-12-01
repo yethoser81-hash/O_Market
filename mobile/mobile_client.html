@@ -4,6 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>O'Market — APK Client</title>
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    crossorigin=""
+  />
   <style>
     :root {
       --bg-canvas: #eef3f7;
@@ -30,6 +35,10 @@
 
     * {
       box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
     }
 
     body {
@@ -73,13 +82,13 @@
     }
 
     .auth-logo-wrap {
-      width: 164px;
-      height: 92px;
+      width: 220px;
+      height: 112px;
       margin: 0 auto 14px;
       border-radius: 18px;
       background: #ffffff;
       border: 1px solid var(--border);
-      padding: 10px;
+      padding: 8px 12px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -87,15 +96,15 @@
     }
 
     .auth-logo-img {
-      max-width: 100%;
-      max-height: 100%;
+      width: 100%;
+      height: 100%;
       object-fit: contain;
       display: block;
     }
 
     .logo-fallback {
-      width: 64px;
-      height: 64px;
+      width: 68px;
+      height: 68px;
       margin: 0 auto 14px;
       border-radius: 18px;
       background: linear-gradient(135deg, var(--teal), #12947f);
@@ -106,17 +115,11 @@
       place-items: center;
     }
 
-    .auth-title {
-      margin: 0;
-      font-size: 1.7rem;
-      font-weight: 800;
-      letter-spacing: -0.02em;
-    }
-
     .auth-sub {
       margin: 6px 0 0;
       color: var(--ink-muted);
-      font-size: 0.92rem;
+      font-size: 0.94rem;
+      font-weight: 500;
     }
 
     .auth-card {
@@ -132,10 +135,10 @@
       position: sticky;
       top: 0;
       z-index: 25;
-      background: rgba(255, 255, 255, 0.96);
+      background: rgba(255, 255, 255, 0.98);
       backdrop-filter: blur(8px);
       border-bottom: 1px solid var(--border);
-      padding: 10px 14px;
+      padding: 8px 14px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -144,34 +147,33 @@
 
     .header-left {
       display: flex;
-      align-items: center;
-      gap: 10px;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: center;
+      gap: 2px;
       min-width: 0;
     }
 
     .header-logo-frame {
-      height: 40px;
-      min-width: 58px;
-      padding: 4px 7px;
-      border-radius: 11px;
-      background: #ffffff;
-      border: 1px solid var(--border);
+      height: 46px;
+      width: 138px;
       display: flex;
       align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
+      justify-content: flex-start;
+      overflow: hidden;
     }
 
     .header-logo-img {
-      max-height: 100%;
-      max-width: 84px;
+      height: 100%;
+      width: auto;
+      max-width: 100%;
       object-fit: contain;
       display: block;
     }
 
     .mini-logo-fallback {
-      width: 40px;
       height: 40px;
+      padding: 0 12px;
       border-radius: 11px;
       background: var(--teal);
       color: #ffffff;
@@ -179,25 +181,17 @@
       font-size: 0.95rem;
       display: grid;
       place-items: center;
-      flex-shrink: 0;
-    }
-
-    .header-title {
-      margin: 0;
-      font-size: 1.06rem;
-      font-weight: 800;
-      line-height: 1.15;
     }
 
     .header-user {
-      margin: 2px 0 0;
-      font-size: 0.75rem;
+      margin: 0;
+      font-size: 0.74rem;
       color: var(--ink-muted);
       font-weight: 600;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      max-width: 175px;
+      max-width: 210px;
     }
 
     .header-actions {
@@ -271,8 +265,10 @@
       width: 52px;
       height: 52px;
       border-radius: 10px;
-      object-fit: cover;
-      background: var(--bg-tint);
+      object-fit: contain;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      padding: 3px;
     }
 
     .view {
@@ -375,6 +371,7 @@
       padding: 14px 12px;
       margin-bottom: 16px;
       box-shadow: var(--shadow-card);
+      scroll-margin-top: 76px;
     }
 
     .cat-section-head {
@@ -417,8 +414,12 @@
 
     .product-grid {
       display: grid;
-      grid-template-columns: repeat(2, 1fr);
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 11px;
+    }
+
+    .product-grid.single-item {
+      grid-template-columns: minmax(0, 1fr);
     }
 
     .prod-card {
@@ -441,21 +442,28 @@
     .prod-img-box {
       position: relative;
       width: 100%;
-      height: 116px;
-      border-radius: 11px;
+      height: 142px;
+      border-radius: 12px;
       background: #ffffff;
-      border: 1px solid #e6eef4;
-      overflow: hidden;
-      margin-bottom: 6px;
+      border: 1px solid #e3ecf2;
+      padding: 8px;
+      margin-bottom: 8px;
       display: flex;
       align-items: center;
       justify-content: center;
+      cursor: zoom-in;
+    }
+
+    .product-grid.single-item .prod-img-box {
+      height: 170px;
     }
 
     .prod-img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
+      max-width: 100%;
+      max-height: 100%;
+      width: auto;
+      height: auto;
+      object-fit: contain;
       display: block;
     }
 
@@ -474,14 +482,14 @@
 
     .prod-name {
       margin: 0;
-      font-size: 0.9rem;
+      font-size: 0.92rem;
       font-weight: 800;
       line-height: 1.25;
       color: var(--ink);
     }
 
     .prod-unit {
-      font-size: 0.72rem;
+      font-size: 0.73rem;
       color: var(--ink-muted);
       margin-top: 3px;
     }
@@ -666,6 +674,48 @@
       gap: 8px;
     }
 
+    .suggestion-card {
+      background: var(--amber-soft);
+      border: 1px solid #f7d68d;
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .match-pill {
+      display: inline-block;
+      font-size: 0.68rem;
+      font-weight: 700;
+      background: var(--bg-tint);
+      color: var(--teal-dark);
+      padding: 2px 7px;
+      border-radius: 999px;
+      margin-left: 6px;
+    }
+
+    .distance-info {
+      background: var(--bg-tint);
+      border: 1px solid #b8e3cf;
+      border-radius: var(--radius-sm);
+      padding: 9px 11px;
+      font-size: 0.8rem;
+      color: var(--teal-dark);
+      font-weight: 600;
+    }
+
+    .map-container {
+      width: 100%;
+      height: 225px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      overflow: hidden;
+      margin-top: 8px;
+      z-index: 1;
+    }
+
     .summary-box {
       border-top: 1px solid var(--border);
       padding-top: 10px;
@@ -721,6 +771,37 @@
       object-fit: contain;
     }
 
+    /* --- VISIONNEUSE PLEIN ÉCRAN --- */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(15, 36, 56, 0.78);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+
+    .lightbox-card {
+      width: 100%;
+      max-width: 420px;
+      background: #ffffff;
+      border-radius: var(--radius-lg);
+      padding: 14px;
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.28);
+      text-align: center;
+    }
+
+    .lightbox-card img {
+      max-width: 100%;
+      max-height: 62vh;
+      object-fit: contain;
+      border-radius: 12px;
+      display: block;
+      margin: 0 auto 10px;
+    }
+
     /* --- BARRE BASSE --- */
     .tab-bar {
       position: fixed;
@@ -768,8 +849,7 @@
             onerror="this.parentElement.classList.add('hidden'); document.getElementById('auth-logo-fallback').classList.remove('hidden');"
           />
         </div>
-        <div id="auth-logo-fallback" class="logo-fallback hidden">O'M</div>
-        <h1 class="auth-title">O'Market</h1>
+        <div id="auth-logo-fallback" class="logo-fallback hidden">O'Market</div>
         <p class="auth-sub">Connectez-vous pour accéder au marché et à vos courses</p>
       </div>
 
@@ -796,16 +876,13 @@
           <div class="header-logo-frame" id="header-logo-frame">
             <img
               src="./pictures/logo.JPG"
-              alt="O'Market"
+              alt="Logo O'Market"
               class="header-logo-img"
               onerror="document.getElementById('header-logo-frame').classList.add('hidden'); document.getElementById('header-logo-fallback').classList.remove('hidden');"
             />
           </div>
-          <div id="header-logo-fallback" class="mini-logo-fallback hidden">O'M</div>
-          <div>
-            <h1 class="header-title">O'Market</h1>
-            <p id="session-info" class="header-user"></p>
-          </div>
+          <div id="header-logo-fallback" class="mini-logo-fallback hidden">O'Market</div>
+          <p id="session-info" class="header-user"></p>
         </div>
         <div class="header-actions">
           <span id="net-badge" class="status-dot">En ligne</span>
@@ -843,7 +920,7 @@
         <section id="view-magic" class="view">
           <div class="card-box">
             <h3>Liste Magique</h3>
-            <p class="muted" style="margin-top: 0;">Écrivez, dictez ou prenez votre liste en photo pour détecter vos articles.</p>
+            <p class="muted" style="margin-top: 0;">Écrivez, dictez ou prenez votre liste en photo : l'assistant reconnaît les produits même en cas de faute d'orthographe ou d'accent.</p>
 
             <div class="mode-tabs">
               <button class="mode-tab active" data-mode="text" type="button">Texte</button>
@@ -865,7 +942,7 @@
                 <p id="voice-status" class="muted" style="margin: 8px 0 0;">Appuyez pour dicter votre liste.</p>
               </div>
               <label>
-                Texte reconnu
+                Texte reconnu (modifiable avant analyse)
                 <textarea id="voice-text" rows="3"></textarea>
               </label>
               <button id="voice-analyze-btn" class="btn btn-primary full-w" type="button">Analyser la dictée</button>
@@ -900,7 +977,7 @@
                 <strong id="sum-subtotal">0 FCFA</strong>
               </div>
               <div class="summary-row">
-                <span>Livraison (min. 1 000 FCFA)</span>
+                <span>Livraison (≤ 10 km : 1 000 FCFA)</span>
                 <strong id="sum-delivery">1 000 FCFA</strong>
               </div>
               <div class="summary-row">
@@ -913,11 +990,21 @@
               </div>
             </div>
 
+            <div id="distance-quote-box" class="distance-info" style="margin-top: 10px;">
+              Base de calcul : Marché Fondis ou Marché Mokolo • ≤ 10 km = 1 000 FCFA • &gt; 10 km = 1 500 FCFA.
+            </div>
+
             <form id="checkout-form" class="form-col" style="margin-top: 12px;">
               <label>
                 Quartier / Adresse de livraison
                 <input type="text" id="ship-address" required />
               </label>
+              <div style="display:flex; gap:8px; align-items:center;">
+                <button type="button" id="use-gps-btn" class="btn btn-soft" style="padding:7px 11px; font-size:0.78rem;">
+                  Utiliser ma position GPS
+                </button>
+                <span id="gps-status-lbl" class="muted"></span>
+              </div>
               <label>
                 Repère précis pour le livreur
                 <input type="text" id="ship-landmark" required />
@@ -935,8 +1022,19 @@
           </div>
         </section>
 
-        <!-- VUE HISTORIQUE DES COMMANDES -->
+        <!-- VUE HISTORIQUE & CARTE DE SUIVI EN COURS -->
         <section id="view-history" class="view">
+          <div class="card-box">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+              <h3 style="margin: 0;">Carte de suivi de transaction</h3>
+              <button id="refresh-track-btn" class="btn btn-soft" type="button" style="padding: 6px 10px; font-size: 0.78rem;">Rafraîchir</button>
+            </div>
+            <p id="tracking-summary" class="muted" style="margin: 0 0 6px;">
+              Sélectionnez une commande ci-dessous pour visualiser le trajet depuis le marché repère.
+            </p>
+            <div id="live-order-map" class="map-container"></div>
+          </div>
+
           <div class="card-box">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
               <h3 style="margin: 0;">Historique de mes achats</h3>
@@ -956,9 +1054,66 @@
     </div>
   </div>
 
+  <!-- VISIONNEUSE IMAGE COMPLÈTE -->
+  <div id="img-lightbox" class="lightbox hidden" role="dialog" aria-modal="true" aria-label="Aperçu produit">
+    <div class="lightbox-card">
+      <img id="lightbox-img" src="" alt="" />
+      <p id="lightbox-caption" style="margin: 0 0 10px; font-weight: 800;"></p>
+      <button type="button" id="lightbox-close-btn" class="btn btn-primary full-w">Fermer</button>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
   <script>
     const API_URL = "https://o-market-8eu1.onrender.com";
     const SERVICE_FEE = 100;
+    const BASE_FEE = 1000;
+    const LONG_FEE = 1500;
+    const MAX_BASE_KM = 10;
+
+    const HUBS = {
+      "Marché Mokolo": { lat: 3.8755, lng: 11.5008 },
+      "Marché Fondis": { lat: 3.8618, lng: 11.5194 }
+    };
+
+    const QUARTIERS = {
+      mokolo: { lat: 3.8755, lng: 11.5008 },
+      fondis: { lat: 3.8618, lng: 11.5194 },
+      mfoundi: { lat: 3.8618, lng: 11.5194 },
+      tsinga: { lat: 3.8845, lng: 11.5045 },
+      nlongkak: { lat: 3.8820, lng: 11.5165 },
+      etoudi: { lat: 3.9035, lng: 11.5230 },
+      emana: { lat: 3.9010, lng: 11.5390 },
+      mvan: { lat: 3.8280, lng: 11.5190 },
+      mendong: { lat: 3.8240, lng: 11.4740 },
+      "biyem-assi": { lat: 3.8380, lng: 11.4860 },
+      "biyem assi": { lat: 3.8380, lng: 11.4860 },
+      melen: { lat: 3.8540, lng: 11.4910 },
+      ekounou: { lat: 3.8510, lng: 11.5350 },
+      odza: { lat: 3.8020, lng: 11.5190 },
+      nkolbisson: { lat: 3.8760, lng: 11.4610 },
+      soba: { lat: 3.9180, lng: 11.5520 },
+      nkolfoulou: { lat: 3.9480, lng: 11.5580 },
+      ngousso: { lat: 3.8920, lng: 11.5340 },
+      essos: { lat: 3.8740, lng: 11.5420 },
+      minboman: { lat: 3.8580, lng: 11.5640 },
+      ahala: { lat: 3.8120, lng: 11.5410 },
+      simbock: { lat: 3.7980, lng: 11.4720 },
+      oyomabang: { lat: 3.8940, lng: 11.4790 }
+    };
+
+    const STOPWORDS = new Set([
+      "de", "du", "des", "la", "le", "les", "un", "une", "et", "ou", "au", "aux",
+      "en", "pour", "avec", "sans", "je", "veux", "voudrais", "faut", "il", "me",
+      "donne", "moi", "acheter", "prendre", "kilo", "kilos", "kg", "litre", "litres",
+      "bouteille", "bouteilles", "unite", "unites", "motte", "mottes", "tas", "sachet",
+      "sachets", "bidon", "bidons", "gramme", "grammes"
+    ]);
+
+    const NUM_WORDS = {
+      un: 1, une: 1, deux: 2, trois: 3, quatre: 4, cinq: 5,
+      six: 6, sept: 7, huit: 8, neuf: 9, dix: 10, demi: 0.5, demie: 0.5
+    };
 
     const state = {
       user: JSON.parse(localStorage.getItem("om_apk_user") || "null"),
@@ -966,8 +1121,11 @@
       products: [],
       banners: [],
       cart: JSON.parse(localStorage.getItem("om_apk_cart") || "[]"),
+      orders: [],
+      selectedOrderId: null,
       activeCat: "all",
-      searchQuery: ""
+      searchQuery: "",
+      gpsCoords: null
     };
 
     const el = {
@@ -986,6 +1144,10 @@
       searchClearBtn: document.getElementById("search-clear-btn"),
       categoryBar: document.getElementById("category-bar"),
       productsList: document.getElementById("products-list"),
+      lightbox: document.getElementById("img-lightbox"),
+      lightboxImg: document.getElementById("lightbox-img"),
+      lightboxCaption: document.getElementById("lightbox-caption"),
+      lightboxCloseBtn: document.getElementById("lightbox-close-btn"),
       magicTextForm: document.getElementById("magic-text-form"),
       magicText: document.getElementById("magic-text"),
       magicVoicePanel: document.getElementById("magic-voice-panel"),
@@ -1004,18 +1166,329 @@
       sumDelivery: document.getElementById("sum-delivery"),
       sumService: document.getElementById("sum-service"),
       sumTotal: document.getElementById("sum-total"),
+      distanceQuoteBox: document.getElementById("distance-quote-box"),
       tabCartBadge: document.getElementById("tab-cart-badge"),
       checkoutForm: document.getElementById("checkout-form"),
       shipAddress: document.getElementById("ship-address"),
       shipLandmark: document.getElementById("ship-landmark"),
       shipPayment: document.getElementById("ship-payment"),
+      useGpsBtn: document.getElementById("use-gps-btn"),
+      gpsStatusLbl: document.getElementById("gps-status-lbl"),
       reloadHistoryBtn: document.getElementById("reload-history-btn"),
+      refreshTrackBtn: document.getElementById("refresh-track-btn"),
+      trackingSummary: document.getElementById("tracking-summary"),
       historyList: document.getElementById("history-list")
     };
+
+    let leafletMap = null;
+    let mapLayersGroup = null;
 
     function fmt(val) {
       return `${Number(val || 0).toLocaleString("fr-FR")} FCFA`;
     }
+
+    function stripAccents(str) {
+      return (str || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    }
+
+    function haversineKm(lat1, lng1, lat2, lng2) {
+      const r = 6371;
+      const dLat = ((lat2 - lat1) * Math.PI) / 180;
+      const dLng = ((lng2 - lng1) * Math.PI) / 180;
+      const a =
+        Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+        Math.cos((lat1 * Math.PI) / 180) *
+          Math.cos((lat2 * Math.PI) / 180) *
+          Math.sin(dLng / 2) *
+          Math.sin(dLng / 2);
+      return 2 * r * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function resolveDest(addr = "", landmark = "") {
+      if (state.gpsCoords) {
+        return { lat: state.gpsCoords.lat, lng: state.gpsCoords.lng };
+      }
+      const txt = stripAccents(`${addr} ${landmark}`).toLowerCase();
+      for (const [k, coords] of Object.entries(QUARTIERS)) {
+        if (txt.includes(k)) return coords;
+      }
+      return { lat: 3.868, lng: 11.515 };
+    }
+
+    function computeDeliveryFromHubs(addr = "", landmark = "") {
+      const dest = resolveDest(addr, landmark);
+      let closestHub = "Marché Fondis";
+      let closestCoords = HUBS[closestHub];
+      let minDist = Infinity;
+
+      for (const [hubName, coords] of Object.entries(HUBS)) {
+        const dKm = Number((haversineKm(coords.lat, coords.lng, dest.lat, dest.lng) * 1.18).toFixed(2));
+        if (dKm < minDist) {
+          minDist = dKm;
+          closestHub = hubName;
+          closestCoords = coords;
+        }
+      }
+
+      const fee = minDist <= MAX_BASE_KM ? BASE_FEE : LONG_FEE;
+      return {
+        fee,
+        distanceKm: minDist,
+        hubName: closestHub,
+        hubCoords: closestCoords,
+        destCoords: dest
+      };
+    }
+
+    function initOrUpdateTrackingMap(order) {
+      if (typeof L === "undefined") return;
+      const mapEl = document.getElementById("live-order-map");
+      if (!mapEl) return;
+
+      if (!leafletMap) {
+        leafletMap = L.map("live-order-map").setView([3.868, 11.51], 13);
+        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+          attribution: "© OpenStreetMap"
+        }).addTo(leafletMap);
+        mapLayersGroup = L.layerGroup().addTo(leafletMap);
+      }
+
+      setTimeout(() => leafletMap.invalidateSize(), 120);
+      mapLayersGroup.clearLayers();
+
+      const fallbackCalc = order
+        ? computeDeliveryFromHubs(order.delivery_address, order.landmark)
+        : computeDeliveryFromHubs(el.shipAddress.value, el.shipLandmark.value);
+
+      const tr = (order && order.tracking) || {
+        hub_name: fallbackCalc.hubName,
+        distance_km: fallbackCalc.distanceKm,
+        hub_coords: fallbackCalc.hubCoords,
+        dest_coords: fallbackCalc.destCoords,
+        driver_coords: null
+      };
+
+      Object.entries(HUBS).forEach(([name, c]) => {
+        const isSelectedHub = name === tr.hub_name;
+        L.circleMarker([c.lat, c.lng], {
+          radius: isSelectedHub ? 8 : 6,
+          color: "#06574c",
+          fillColor: isSelectedHub ? "#0b7a6b" : "#9ad6c7",
+          fillOpacity: 0.9
+        })
+          .bindPopup(`<strong>${name}</strong><br/>Point repère O'Market`)
+          .addTo(mapLayersGroup);
+      });
+
+      const dCoords = tr.dest_coords || { lat: 3.868, lng: 11.515 };
+      const hCoords = tr.hub_coords || HUBS["Marché Fondis"];
+
+      L.circleMarker([dCoords.lat, dCoords.lng], {
+        radius: 8,
+        color: "#b45309",
+        fillColor: "#f59e0b",
+        fillOpacity: 0.95
+      })
+        .bindPopup(`<strong>Destination</strong><br/>${order ? order.delivery_address : el.shipAddress.value || "Client"}`)
+        .addTo(mapLayersGroup);
+
+      const points = [
+        [hCoords.lat, hCoords.lng],
+        [dCoords.lat, dCoords.lng]
+      ];
+
+      if (tr.driver_coords && tr.driver_coords.lat != null && tr.driver_coords.lng != null) {
+        L.circleMarker([tr.driver_coords.lat, tr.driver_coords.lng], {
+          radius: 9,
+          color: "#1d4ed8",
+          fillColor: "#3b82f6",
+          fillOpacity: 1
+        })
+          .bindPopup(`<strong>Livreur en cours</strong><br/>${tr.driver_coords.note || "En route"}`)
+          .addTo(mapLayersGroup);
+        points.splice(1, 0, [tr.driver_coords.lat, tr.driver_coords.lng]);
+      }
+
+      L.polyline(points, { color: "#0b7a6b", weight: 4, dashArray: "6, 6" }).addTo(mapLayersGroup);
+
+      const bounds = L.latLngBounds(points);
+      leafletMap.fitBounds(bounds, { padding: [26, 26], maxZoom: 15 });
+
+      if (order) {
+        el.trackingSummary.textContent = `Commande #${order.id} • Départ ${tr.hub_name} • Distance estimée : ${tr.distance_km} km • Statut : ${order.status}`;
+      } else {
+        el.trackingSummary.textContent = `Aperçu depuis ${tr.hub_name} • Distance estimée : ${tr.distance_km} km`;
+      }
+    }
+
+    function phoneticFrAfrica(word) {
+      let w = stripAccents((word || "").toLowerCase().trim()).replace(/[^a-z0-9]/g, "");
+      if (!w) return "";
+      w = w
+        .replace(/eau|au/g, "o")
+        .replace(/ou/g, "u")
+        .replace(/oi|oa/g, "wa")
+        .replace(/ph/g, "f")
+        .replace(/qu|ck|q/g, "k")
+        .replace(/c(?=[eiy])/g, "s")
+        .replace(/c/g, "k")
+        .replace(/gu/g, "g")
+        .replace(/g(?=[eiy])/g, "j")
+        .replace(/ill|ll/g, "y")
+        .replace(/gn/g, "ny")
+        .replace(/ch/g, "sh")
+        .replace(/h/g, "")
+        .replace(/z/g, "s")
+        .replace(/w/g, "v")
+        .replace(/([a-z])\1+/g, "$1");
+      if (w.length > 3) {
+        w = w.replace(/[ets]$/, "");
+      }
+      return w;
+    }
+
+    function levenshtein(a, b) {
+      const m = a.length;
+      const n = b.length;
+      if (!m) return n;
+      if (!n) return m;
+      const dp = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
+      for (let i = 0; i <= m; i += 1) dp[i][0] = i;
+      for (let j = 0; j <= n; j += 1) dp[0][j] = j;
+      for (let i = 1; i <= m; i += 1) {
+        for (let j = 1; j <= n; j += 1) {
+          const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+          dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + cost);
+        }
+      }
+      return dp[m][n];
+    }
+
+    function strRatio(a, b) {
+      if (!a || !b) return 0;
+      if (a === b) return 1;
+      const maxLen = Math.max(a.length, b.length);
+      return 1 - levenshtein(a, b) / maxLen;
+    }
+
+    function wordSimilarity(tokenA, tokenB) {
+      const cleanA = stripAccents(tokenA.toLowerCase()).replace(/[^a-z0-9]/g, "");
+      const cleanB = stripAccents(tokenB.toLowerCase()).replace(/[^a-z0-9]/g, "");
+      if (!cleanA || !cleanB) return 0;
+      if (cleanA === cleanB) return 1;
+
+      const rawRatio = strRatio(cleanA, cleanB);
+      const phonA = phoneticFrAfrica(cleanA);
+      const phonB = phoneticFrAfrica(cleanB);
+      if (phonA && phonB && phonA === phonB) return 0.94;
+
+      const phonRatio = phonA && phonB ? strRatio(phonA, phonB) : 0;
+      let prefixBonus = 0;
+      if (cleanA.length >= 2 && (cleanB.startsWith(cleanA) || cleanA.startsWith(cleanB))) {
+        prefixBonus = cleanA.length >= 3 ? 0.78 : 0.66;
+      }
+      return Math.max(rawRatio, phonRatio, prefixBonus);
+    }
+
+    function localFuzzyMatch(rawText) {
+      const text = rawText.toLowerCase();
+      const words = [];
+      const regex = /[a-zA-ZÀ-ÿ0-9']+/g;
+      let match;
+      while ((match = regex.exec(text)) !== null) {
+        const w = match[0];
+        if (w.length >= 2 && !STOPWORDS.has(stripAccents(w))) {
+          words.push({ word: w, idx: match.index });
+        }
+      }
+
+      const detected = [];
+      const suggestions = [];
+
+      state.products.forEach((prod) => {
+        const pTokens = prod.name
+          .toLowerCase()
+          .split(/[^a-zA-ZÀ-ÿ0-9]+/)
+          .filter((t) => t.length >= 2 && !STOPWORDS.has(stripAccents(t)));
+        if (!pTokens.length) pTokens.push(prod.name.toLowerCase().trim());
+
+        let bestScore = 0;
+        let bestPos = 0;
+        let matchedTerm = "";
+
+        words.forEach(({ word, idx }) => {
+          pTokens.forEach((pt) => {
+            const sc = wordSimilarity(word, pt);
+            if (sc > bestScore) {
+              bestScore = sc;
+              bestPos = idx;
+              matchedTerm = word;
+            }
+          });
+        });
+
+        const win = text.slice(Math.max(0, bestPos - 24), Math.min(text.length, bestPos + 24));
+        let qty = Number(prod.unit_step || 1);
+        const numM = win.match(/(\d+(?:[.,]\d+)?)/);
+        if (numM) {
+          qty = parseFloat(numM[1].replace(",", ".")) || qty;
+        } else {
+          for (const [nw, val] of Object.entries(NUM_WORDS)) {
+            if (new RegExp(`\\b${nw}\\b`).test(win)) {
+              qty = val;
+              break;
+            }
+          }
+        }
+
+        const unit = prod.unit_label || "unité";
+        const price = Number(prod.price);
+        const entry = {
+          product_id: prod.id,
+          product_name: prod.name,
+          quantity: qty,
+          unit_label: unit,
+          unit_price: price,
+          line_total: Math.round(qty * price),
+          confidence: Number(bestScore.toFixed(2)),
+          matched_term: matchedTerm
+        };
+
+        if (bestScore >= 0.74) detected.push(entry);
+        else if (bestScore >= 0.56) suggestions.push(entry);
+      });
+
+      detected.sort((a, b) => b.confidence - a.confidence);
+      suggestions.sort((a, b) => b.confidence - a.confidence);
+      return {
+        parsed_items: detected,
+        suggestions: suggestions.slice(0, 6),
+        total_estimated: detected.reduce((acc, it) => acc + it.line_total, 0),
+        message: detected.length
+          ? "Liste analysée avec succès."
+          : suggestions.length
+          ? "Suggestions proches trouvées dans le catalogue."
+          : "Aucun produit correspondant trouvé."
+      };
+    }
+
+    function openLightbox(src, title) {
+      if (!src) return;
+      el.lightboxImg.src = src;
+      el.lightboxImg.alt = title || "";
+      el.lightboxCaption.textContent = title || "";
+      el.lightbox.classList.remove("hidden");
+    }
+
+    function closeLightbox() {
+      el.lightbox.classList.add("hidden");
+      el.lightboxImg.src = "";
+    }
+
+    el.lightboxCloseBtn.addEventListener("click", closeLightbox);
+    el.lightbox.addEventListener("click", (e) => {
+      if (e.target === el.lightbox) closeLightbox();
+    });
 
     function showAppNotice(msg, kind = "ok") {
       el.appNotice.textContent = msg;
@@ -1023,21 +1496,6 @@
       el.appNotice.classList.remove("hidden");
       clearTimeout(showAppNotice._t);
       showAppNotice._t = setTimeout(() => el.appNotice.classList.add("hidden"), 4500);
-    }
-
-    function computeDelivery(addr = "", landmark = "") {
-      const txt = `${addr} ${landmark}`.toLowerCase();
-      const remote = [
-        "soba", "nkolfoulou", "mbalmayo", "ekounou", "odza", "nkolbisson",
-        "ping", "minboman", "ahala", "nkoabang", "simbock", "oyomabang"
-      ];
-      const mid = [
-        "mvan", "emana", "mendong", "etoudi", "essos", "melen",
-        "biyem-assi", "biyem assi", "ekoudou", "nlongkak", "ngousso", "mokolo"
-      ];
-      if (remote.some((k) => txt.includes(k))) return 2000;
-      if (mid.some((k) => txt.includes(k))) return 1500;
-      return 1000;
     }
 
     function syncGate() {
@@ -1212,7 +1670,7 @@
 
       card.innerHTML = `
         <div>
-          <div class="prod-img-box">
+          <div class="prod-img-box" title="Agrandir l'image">
             ${p.image_url ? `<img class="prod-img" src="${p.image_url}" alt="${p.name}" loading="lazy" />` : `<span class="muted">Sans photo</span>`}
             ${p.is_sponsored ? `<span class="promo-tag">Promo</span>` : ""}
           </div>
@@ -1228,6 +1686,13 @@
         </div>
         <button class="btn btn-primary full-w add-btn" type="button">Ajouter</button>
       `;
+
+      const imgBox = card.querySelector(".prod-img-box");
+      if (p.image_url) {
+        imgBox.addEventListener("click", () => {
+          openLightbox(p.image_url, `${p.name} — ${fmt(p.price)} / ${unit}`);
+        });
+      }
 
       const qtyInput = card.querySelector(".p-qty");
       card.querySelector(".minus-btn").addEventListener("click", () => {
@@ -1296,9 +1761,10 @@
       });
 
       el.productsList.innerHTML = "";
-      groups.forEach((group) => {
+      groups.forEach((group, key) => {
         const section = document.createElement("section");
         section.className = "cat-section";
+        section.id = `rayon-${key}`;
 
         const head = document.createElement("div");
         head.className = "cat-section-head";
@@ -1308,7 +1774,7 @@
         `;
 
         const grid = document.createElement("div");
-        grid.className = "product-grid";
+        grid.className = `product-grid ${group.items.length === 1 ? "single-item" : ""}`;
         group.items.forEach((p) => grid.appendChild(buildProductCard(p)));
 
         section.appendChild(head);
@@ -1339,10 +1805,13 @@
       const count = state.cart.reduce((acc, i) => acc + (Number(i.quantity) > 0 ? 1 : 0), 0);
       el.tabCartBadge.textContent = count;
 
+      const calc = computeDeliveryFromHubs(el.shipAddress.value, el.shipLandmark.value);
+      el.distanceQuoteBox.textContent = `Plus proche : ${calc.hubName} • Distance estimée : ${calc.distanceKm} km → Livraison ${fmt(calc.fee)} (≤ ${MAX_BASE_KM} km = 1 000 FCFA).`;
+
       if (!state.cart.length) {
         el.cartLines.innerHTML = `<p class="muted">Votre panier est vide.</p>`;
         el.sumSubtotal.textContent = fmt(0);
-        el.sumDelivery.textContent = fmt(1000);
+        el.sumDelivery.textContent = fmt(calc.fee);
         el.sumService.textContent = fmt(SERVICE_FEE);
         el.sumTotal.textContent = fmt(0);
         return;
@@ -1370,17 +1839,107 @@
         el.cartLines.appendChild(row);
       });
 
-      const delivery = computeDelivery(el.shipAddress.value, el.shipLandmark.value);
-      const total = subtotal + delivery + SERVICE_FEE;
+      const total = subtotal + calc.fee + SERVICE_FEE;
 
       el.sumSubtotal.textContent = fmt(subtotal);
-      el.sumDelivery.textContent = fmt(delivery);
+      el.sumDelivery.textContent = fmt(calc.fee);
       el.sumService.textContent = fmt(SERVICE_FEE);
       el.sumTotal.textContent = fmt(total);
     }
 
-    el.shipAddress.addEventListener("input", renderCart);
+    el.shipAddress.addEventListener("input", () => {
+      state.gpsCoords = null;
+      el.gpsStatusLbl.textContent = "";
+      renderCart();
+    });
     el.shipLandmark.addEventListener("input", renderCart);
+
+    el.useGpsBtn.addEventListener("click", () => {
+      if (!navigator.geolocation) {
+        el.gpsStatusLbl.textContent = "GPS non supporté";
+        return;
+      }
+      el.gpsStatusLbl.textContent = "Localisation...";
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          state.gpsCoords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+          el.gpsStatusLbl.textContent = "GPS activé";
+          renderCart();
+        },
+        () => {
+          el.gpsStatusLbl.textContent = "GPS refusé, estimation quartier";
+        }
+      );
+    });
+
+    function renderSmartListResults(data) {
+      const items = Array.isArray(data.parsed_items) ? data.parsed_items : [];
+      const suggestions = Array.isArray(data.suggestions) ? data.suggestions : [];
+
+      el.magicOutput.innerHTML = "";
+      el.magicOutput.classList.remove("hidden");
+
+      const head = document.createElement("div");
+      head.className = "line-card";
+      head.innerHTML = `<span><strong>${data.message}</strong></span><strong>${fmt(data.total_estimated)}</strong>`;
+      el.magicOutput.appendChild(head);
+
+      items.forEach((it) => {
+        const row = document.createElement("div");
+        row.className = "line-card";
+        const approxTag =
+          it.confidence && it.confidence < 1 && it.matched_term
+            ? `<span class="match-pill">Compris pour « ${it.matched_term} »</span>`
+            : "";
+        row.innerHTML = `
+          <div>
+            <strong>${it.product_name}</strong>${approxTag}
+            <div class="muted">${it.quantity} ${it.unit_label} × ${fmt(it.unit_price)}</div>
+          </div>
+          <button class="btn btn-soft" type="button">Ajouter</button>
+        `;
+        row.querySelector("button").addEventListener("click", () => {
+          addToCart({
+            product_id: it.product_id,
+            product_name: it.product_name,
+            unit_label: it.unit_label,
+            unit_price: Number(it.unit_price),
+            quantity: Number(it.quantity)
+          });
+        });
+        el.magicOutput.appendChild(row);
+      });
+
+      if (suggestions.length) {
+        const sugTitle = document.createElement("div");
+        sugTitle.style.cssText = "font-size:0.8rem; font-weight:800; color:var(--amber); margin-top:6px;";
+        sugTitle.textContent = "Voulez-vous dire l'un de ces produits ?";
+        el.magicOutput.appendChild(sugTitle);
+
+        suggestions.forEach((sg) => {
+          const row = document.createElement("div");
+          row.className = "suggestion-card";
+          const hint = sg.matched_term ? ` (proche de « ${sg.matched_term} »)` : "";
+          row.innerHTML = `
+            <div>
+              <strong>${sg.product_name}</strong><span class="muted">${hint}</span>
+              <div class="muted">${sg.quantity} ${sg.unit_label} × ${fmt(sg.unit_price)}</div>
+            </div>
+            <button class="btn btn-primary" type="button" style="padding:7px 11px; font-size:0.8rem;">Choisir</button>
+          `;
+          row.querySelector("button").addEventListener("click", () => {
+            addToCart({
+              product_id: sg.product_id,
+              product_name: sg.product_name,
+              unit_label: sg.unit_label,
+              unit_price: Number(sg.unit_price),
+              quantity: Number(sg.quantity)
+            });
+          });
+          el.magicOutput.appendChild(row);
+        });
+      }
+    }
 
     async function runSmartList(rawText, source = "text") {
       const txt = (rawText || "").trim();
@@ -1397,38 +1956,23 @@
         const data = await r.json();
         if (!r.ok) throw new Error(data.detail || "Analyse impossible");
 
-        const items = Array.isArray(data.parsed_items) ? data.parsed_items : [];
-        el.magicOutput.innerHTML = "";
-        el.magicOutput.classList.remove("hidden");
-
-        const head = document.createElement("div");
-        head.className = "line-card";
-        head.innerHTML = `<span><strong>${data.message}</strong></span><strong>${fmt(data.total_estimated)}</strong>`;
-        el.magicOutput.appendChild(head);
-
-        items.forEach((it) => {
-          const row = document.createElement("div");
-          row.className = "line-card";
-          row.innerHTML = `
-            <div>
-              <strong>${it.product_name}</strong>
-              <div class="muted">${it.quantity} ${it.unit_label} × ${fmt(it.unit_price)}</div>
-            </div>
-            <button class="btn btn-soft" type="button">Ajouter</button>
-          `;
-          row.querySelector("button").addEventListener("click", () => {
-            addToCart({
-              product_id: it.product_id,
-              product_name: it.product_name,
-              unit_label: it.unit_label,
-              unit_price: Number(it.unit_price),
-              quantity: Number(it.quantity)
-            });
-          });
-          el.magicOutput.appendChild(row);
-        });
-      } catch (err) {
-        showAppNotice(err.message, "err");
+        if (!Array.isArray(data.suggestions) && state.products.length) {
+          const local = localFuzzyMatch(txt);
+          if (!data.parsed_items || !data.parsed_items.length) {
+            renderSmartListResults(local);
+            return;
+          }
+          data.suggestions = local.suggestions.filter(
+            (s) => !data.parsed_items.some((p) => p.product_id === s.product_id)
+          );
+        }
+        renderSmartListResults(data);
+      } catch {
+        if (state.products.length) {
+          renderSmartListResults(localFuzzyMatch(txt));
+        } else {
+          showAppNotice("Catalogue non chargé pour l'analyse hors ligne.", "err");
+        }
       }
     }
 
@@ -1444,10 +1988,11 @@
       rec = new SR();
       rec.lang = "fr-FR";
       rec.interimResults = true;
+      rec.maxAlternatives = 3;
       rec.onstart = () => {
         listening = true;
         el.voiceBtn.textContent = "Arrêter";
-        el.voiceStatus.textContent = "Écoute en cours...";
+        el.voiceStatus.textContent = "Écoute en cours... Parlez naturellement.";
       };
       rec.onresult = (ev) => {
         let out = "";
@@ -1457,7 +2002,7 @@
       rec.onend = () => {
         listening = false;
         el.voiceBtn.textContent = "Démarrer la dictée";
-        el.voiceStatus.textContent = "Dictée terminée.";
+        el.voiceStatus.textContent = "Dictée terminée. Vous pouvez lancer l'analyse.";
       };
     } else {
       el.voiceStatus.textContent = "Micro non disponible ici ; écrivez dans le champ ci-dessous.";
@@ -1513,16 +2058,24 @@
         if (!r.ok) throw new Error(data.detail || "Commande refusée");
 
         state.cart = [];
+        state.gpsCoords = null;
         saveCart();
         el.checkoutForm.reset();
         showAppNotice(
-          `Commande #${data.order_id} créée (${fmt(data.total_amount)}). Pré-paiement requis avant départ du livreur.`
+          `Commande #${data.order_id} créée (${fmt(data.total_amount)}) — Départ ${data.hub_name || "marché"} (${data.distance_km ?? ""} km).`
         );
-        loadHistory();
+        state.selectedOrderId = data.order_id;
+        await loadHistory();
       } catch (err) {
         showAppNotice(err.message, "err");
       }
     });
+
+    function selectOrderForMap(orderId) {
+      state.selectedOrderId = orderId;
+      const ord = state.orders.find((x) => x.id === orderId) || null;
+      initOrUpdateTrackingMap(ord);
+    }
 
     async function loadHistory() {
       if (!state.user?.id) return;
@@ -1531,24 +2084,45 @@
         const r = await fetch(`${API_URL}/api/my-orders?user_id=${state.user.id}`);
         if (!r.ok) throw new Error("Historique indisponible");
         const orders = await r.json();
-        if (!Array.isArray(orders) || !orders.length) {
+        state.orders = Array.isArray(orders) ? orders : [];
+
+        if (!state.orders.length) {
           el.historyList.innerHTML = `<p class="muted">Aucune commande enregistrée.</p>`;
+          initOrUpdateTrackingMap(null);
           return;
         }
+
+        if (!state.selectedOrderId || !state.orders.some((o) => o.id === state.selectedOrderId)) {
+          state.selectedOrderId = state.orders[0].id;
+        }
+
         el.historyList.innerHTML = "";
-        orders.forEach((o) => {
+        state.orders.forEach((o) => {
+          const isSel = o.id === state.selectedOrderId;
           const div = document.createElement("div");
           div.className = "order-history-card";
+          if (isSel) div.style.borderColor = "var(--teal)";
           div.innerHTML = `
-            <div style="display:flex; justify-content:space-between;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
               <strong>Commande #${o.id}</strong>
               <strong>${fmt(o.total_amount)}</strong>
             </div>
             <div class="muted">Statut : ${o.status} • Paiement : ${o.payment_status}</div>
             <div class="muted">Zone ${o.delivery_zone} : Articles ${fmt(o.items_subtotal)} + Livraison ${fmt(o.delivery_fee)} + Frais ${fmt(o.service_fee)}</div>
+            <div style="margin-top:8px;">
+              <button type="button" class="btn btn-soft track-btn" style="padding:5px 10px; font-size:0.76rem;">
+                ${isSel ? "Affichée sur la carte" : "Suivre sur la carte"}
+              </button>
+            </div>
           `;
+          div.querySelector(".track-btn").addEventListener("click", () => {
+            selectOrderForMap(o.id);
+            document.getElementById("live-order-map").scrollIntoView({ behavior: "smooth", block: "center" });
+          });
           el.historyList.appendChild(div);
         });
+
+        selectOrderForMap(state.selectedOrderId);
       } catch (err) {
         el.historyList.innerHTML = `<p class="muted">${err.message}</p>`;
       }
@@ -1572,11 +2146,17 @@
         document.querySelectorAll(".view").forEach((v) => v.classList.remove("active"));
         btn.classList.add("active");
         document.getElementById(target).classList.add("active");
-        if (target === "view-history") loadHistory();
+        if (target === "view-history") {
+          loadHistory().then(() => setTimeout(() => leafletMap && leafletMap.invalidateSize(), 150));
+        }
       });
     });
 
     el.reloadHistoryBtn.addEventListener("click", loadHistory);
+    el.refreshTrackBtn.addEventListener("click", () => {
+      if (state.selectedOrderId) selectOrderForMap(state.selectedOrderId);
+      else initOrUpdateTrackingMap(null);
+    });
 
     function initShopData() {
       renderCart();
