@@ -21,7 +21,6 @@ const els = {
   prodImageFile: document.getElementById("prod-image-file"),
   prodImagePreview: document.getElementById("prod-image-preview"),
   createCategoryForm: document.getElementById("create-category-form"),
-  resetCategoriesBtn: document.getElementById("reset-categories-btn"),
   catName: document.getElementById("cat-name"),
   categoriesList: document.getElementById("admin-categories-list"),
   createBannerForm: document.getElementById("create-banner-form"),
@@ -207,38 +206,6 @@ async function loadCategoriesForSelect() {
     // Garde le cache actuel
   }
 }
-
-async function triggerResetCategories() {
-  if (!staffToken) {
-    notify("Session verrouillée : saisissez d'abord la clé opérateur.", "error");
-    return;
-  }
-  const res = await fetch(`${API_BASE_URL}/api/categories/reset-defaults`, {
-    method: "POST",
-    headers: { "X-Admin-Token": staffToken }
-  });
-  if (res.ok) {
-    const cats = await res.json();
-    categoriesCache = Array.isArray(cats) ? cats : [];
-    renderCategoriesSelectAndList();
-    await loadCatalog();
-    notify("Liste officielle des catégories chargée depuis main.py.");
-  } else {
-    const err = await res.json().catch(() => ({}));
-    notify(err.detail || `Erreur HTTP ${res.status} lors de la réinitialisation.`, "error");
-  }
-}
-
-els.resetCategoriesBtn?.addEventListener("click", async () => {
-  await triggerResetCategories();
-});
-
-document.addEventListener("click", async (e) => {
-  const btn = e.target.closest("#reset-categories-btn");
-  if (btn && btn !== els.resetCategoriesBtn) {
-    await triggerResetCategories();
-  }
-});
 
 els.createCategoryForm?.addEventListener("submit", async (e) => {
   e.preventDefault();
@@ -569,6 +536,8 @@ async function updateUserRole(userId) {
 
 els.reloadCatalogBtn?.addEventListener("click", loadCatalog);
 els.reloadOrdersBtn?.addEventListener("click", loadOrders);
-els.reloadUsersBtn?.addEventListener("click", loadUsers);
+if (els.reloadUsersBtn) {
+  els.reloadUsersBtn.addEventListener("click", loadUsers);
+}
 
 verifyAndLoad();
