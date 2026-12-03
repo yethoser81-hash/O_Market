@@ -539,109 +539,239 @@
       padding: 3px 5px;
     }
 
-    /* --- CARROUSEL EN FENÊTRES CIRCULAIRES (MODE "TOUT") --- */
-    .circle-carousel {
+    /* --- CARROUSEL 3D COVERFLOW / STORIES (MODE "TOUT") --- */
+    .story-carousel-wrap {
+      position: relative;
       display: flex;
-      gap: 14px;
-      overflow-x: auto;
-      padding: 4px 4px 10px;
-      scroll-snap-type: x mandatory;
-      scrollbar-width: none;
+      align-items: center;
+      margin: 0 -4px;
     }
 
-    .circle-carousel::-webkit-scrollbar {
+    .story-carousel {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      overflow-x: auto;
+      padding: 12px 26% 14px;
+      scroll-snap-type: x mandatory;
+      scroll-behavior: smooth;
+      scrollbar-width: none;
+      perspective: 900px;
+      width: 100%;
+    }
+
+    .story-carousel::-webkit-scrollbar {
       display: none;
     }
 
-    .circle-prod-card {
-      flex: 0 0 132px;
-      scroll-snap-align: start;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      text-align: center;
-      gap: 6px;
-    }
-
-    .circle-window {
-      position: relative;
-      width: 112px;
-      height: 112px;
+    .story-nav-btn {
+      position: absolute;
+      top: 44%;
+      transform: translateY(-50%);
+      z-index: 6;
+      width: 30px;
+      height: 30px;
       border-radius: 50%;
-      background: #ffffff;
-      border: 2.5px solid #cde8dc;
-      box-shadow: 0 6px 16px rgba(11, 122, 107, 0.12);
-      padding: 12px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: zoom-in;
-      transition: transform 0.18s ease, border-color 0.18s ease;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.96);
+      color: var(--ink);
+      font-weight: 800;
+      font-size: 0.95rem;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(15, 36, 56, 0.16);
+      transition: transform 0.15s ease, background 0.15s ease;
     }
 
-    .circle-window:hover {
-      transform: scale(1.04);
+    .story-nav-btn:hover {
+      background: var(--teal);
+      color: #ffffff;
       border-color: var(--teal);
     }
 
-    .circle-window img {
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
-      border-radius: 50%;
-      display: block;
+    .story-nav-btn.prev {
+      left: 4px;
     }
 
-    .circle-promo-dot {
-      position: absolute;
-      top: 2px;
-      right: 2px;
+    .story-nav-btn.next {
+      right: 4px;
+    }
+
+    .story-card {
+      position: relative;
+      flex: 0 0 176px;
+      height: 256px;
+      scroll-snap-align: center;
+      border-radius: 18px;
+      background: linear-gradient(180deg, #f3faf7 0%, #ffffff 55%, #eef7f3 100%);
+      border: 1.5px solid #d5e8df;
+      box-shadow: 0 8px 20px rgba(15, 36, 56, 0.1);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transform: scale(0.86);
+      opacity: 0.72;
+      z-index: 1;
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease, box-shadow 0.28s ease, border-color 0.28s ease;
+      cursor: pointer;
+    }
+
+    .story-card.is-near {
+      transform: scale(0.93);
+      opacity: 0.9;
+      z-index: 2;
+    }
+
+    .story-card.is-center {
+      transform: scale(1);
+      opacity: 1;
+      z-index: 4;
+      border-color: var(--teal);
+      box-shadow: 0 14px 30px rgba(11, 122, 107, 0.22);
+    }
+
+    .story-top-pill {
+      position: relative;
+      z-index: 2;
+      margin: 9px 9px 0;
+      padding: 4px 8px 4px 5px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.94);
+      border: 1px solid var(--border);
+      box-shadow: 0 2px 8px rgba(15, 36, 56, 0.08);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      max-width: calc(100% - 18px);
+      align-self: flex-start;
+    }
+
+    .story-pill-dot {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--teal);
+      color: #ffffff;
       font-size: 0.62rem;
       font-weight: 800;
-      padding: 2px 6px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .story-pill-meta {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      line-height: 1.1;
+    }
+
+    .story-pill-cat {
+      font-size: 0.65rem;
+      font-weight: 800;
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .story-pill-stock {
+      font-size: 0.58rem;
+      font-weight: 600;
+      color: var(--ink-muted);
+    }
+
+    .story-promo-badge {
+      position: absolute;
+      top: 10px;
+      right: 9px;
+      z-index: 3;
+      font-size: 0.6rem;
+      font-weight: 800;
+      padding: 3px 7px;
       border-radius: 999px;
       background: var(--amber-soft);
       color: var(--amber);
       border: 1px solid #f7d68d;
     }
 
-    .circle-prod-name {
+    .story-media {
+      flex: 1 1 auto;
+      min-height: 0;
+      padding: 6px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .story-media img {
+      max-width: 100%;
+      max-height: 122px;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+      display: block;
+      transition: transform 0.22s ease;
+    }
+
+    .story-card.is-center .story-media img {
+      transform: scale(1.04);
+    }
+
+    .story-footer {
+      background: rgba(255, 255, 255, 0.97);
+      border-top: 1px solid #e6eff4;
+      padding: 8px 10px 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .story-prod-name {
       margin: 0;
       font-size: 0.8rem;
       font-weight: 800;
       color: var(--ink);
       line-height: 1.2;
-      display: -webkit-box;
-      -webkit-line-clamp: 2;
-      -webkit-box-orient: vertical;
-      line-clamp: 2;
+      white-space: nowrap;
       overflow: hidden;
-      min-height: 2.4em;
+      text-overflow: ellipsis;
     }
 
-    .circle-prod-price {
-      font-size: 0.76rem;
+    .story-bottom-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .story-prod-price {
+      font-size: 0.72rem;
       font-weight: 800;
       color: var(--teal-dark);
       background: var(--teal-soft);
-      padding: 3px 8px;
-      border-radius: 999px;
+      padding: 3px 7px;
+      border-radius: 8px;
+      white-space: nowrap;
     }
 
-    .circle-add-btn {
+    .story-add-btn {
       border: none;
       border-radius: 999px;
       background: var(--teal);
       color: #ffffff;
-      font-size: 0.74rem;
+      font-size: 0.7rem;
       font-weight: 800;
-      padding: 6px 12px;
+      padding: 5px 10px;
       cursor: pointer;
-      width: 100%;
+      white-space: nowrap;
+      flex-shrink: 0;
       transition: background 0.15s ease;
     }
 
-    .circle-add-btn:hover {
+    .story-add-btn:hover {
       background: var(--teal-dark);
     }
 
@@ -2169,30 +2299,74 @@
       }
     }
 
-    function buildCircleProductCard(p) {
+    function syncStoryCarouselFocus(carousel) {
+      if (!carousel) return;
+      const cards = Array.from(carousel.querySelectorAll(".story-card"));
+      if (!cards.length) return;
+      const rect = carousel.getBoundingClientRect();
+      const centerX = rect.left + rect.width / 2;
+      let closestIdx = 0;
+      let minDist = Infinity;
+
+      cards.forEach((card, idx) => {
+        const cRect = card.getBoundingClientRect();
+        const cardCenter = cRect.left + cRect.width / 2;
+        const dist = Math.abs(centerX - cardCenter);
+        if (dist < minDist) {
+          minDist = dist;
+          closestIdx = idx;
+        }
+      });
+
+      cards.forEach((card, idx) => {
+        card.classList.toggle("is-center", idx === closestIdx);
+        card.classList.toggle("is-near", Math.abs(idx - closestIdx) === 1);
+      });
+    }
+
+    function buildStoryProductCard(p, catLabel) {
       const unit = p.unit_label || "unité";
       const step = Number(p.unit_step || 1);
+      const badgeInitials = (catLabel || "OM").trim().slice(0, 2).toUpperCase();
       const card = document.createElement("article");
-      card.className = "circle-prod-card";
+      card.className = "story-card";
+      card.title = "Appuyer pour agrandir la photo";
 
       card.innerHTML = `
-        <div class="circle-window" title="Voir en grand">
-          ${p.image_url ? `<img src="${p.image_url}" alt="${p.name}" loading="lazy" />` : `<span class="muted" style="font-size:0.7rem;">Sans photo</span>`}
-          ${p.is_sponsored ? `<span class="circle-promo-dot">Promo</span>` : ""}
+        <div class="story-top-pill">
+          <span class="story-pill-dot">${badgeInitials}</span>
+          <div class="story-pill-meta">
+            <span class="story-pill-cat">${catLabel || "Rayon"}</span>
+            <span class="story-pill-stock">Stock : ${p.stock ?? 0} ${unit}</span>
+          </div>
         </div>
-        <h4 class="circle-prod-name">${p.name}</h4>
-        <div class="circle-prod-price">${fmt(p.price)} / ${unit}</div>
-        <button type="button" class="circle-add-btn">+ ${step} ${unit}</button>
+        ${p.is_sponsored ? `<span class="story-promo-badge">Promo</span>` : ""}
+        <div class="story-media">
+          ${p.image_url ? `<img src="${p.image_url}" alt="${p.name}" loading="lazy" />` : `<span class="muted" style="font-size:0.75rem;">Sans photo</span>`}
+        </div>
+        <div class="story-footer">
+          <h4 class="story-prod-name">${p.name}</h4>
+          <div class="story-bottom-row">
+            <span class="story-prod-price">${fmt(p.price)} / ${unit}</span>
+            <button type="button" class="story-add-btn">+ ${step}</button>
+          </div>
+        </div>
       `;
 
-      const win = card.querySelector(".circle-window");
-      if (p.image_url) {
-        win.addEventListener("click", () => {
+      card.addEventListener("click", (e) => {
+        if (e.target.closest(".story-add-btn")) return;
+        const parentCarousel = card.parentElement;
+        if (!card.classList.contains("is-center") && parentCarousel) {
+          card.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+          return;
+        }
+        if (p.image_url) {
           openLightbox(p.image_url, `${p.name} — ${fmt(p.price)} / ${unit}`);
-        });
-      }
+        }
+      });
 
-      card.querySelector(".circle-add-btn").addEventListener("click", () => {
+      card.querySelector(".story-add-btn").addEventListener("click", (e) => {
+        e.stopPropagation();
         addToCart({
           product_id: p.id,
           product_name: p.name,
@@ -2327,11 +2501,49 @@
         }
 
         if (isCircleCarouselMode) {
+          const wrap = document.createElement("div");
+          wrap.className = "story-carousel-wrap";
+
+          const prevBtn = document.createElement("button");
+          prevBtn.type = "button";
+          prevBtn.className = "story-nav-btn prev";
+          prevBtn.setAttribute("aria-label", "Produit précédent");
+          prevBtn.textContent = "‹";
+
+          const nextBtn = document.createElement("button");
+          nextBtn.type = "button";
+          nextBtn.className = "story-nav-btn next";
+          nextBtn.setAttribute("aria-label", "Produit suivant");
+          nextBtn.textContent = "›";
+
           const carousel = document.createElement("div");
-          carousel.className = "circle-carousel";
-          group.items.forEach((p) => carousel.appendChild(buildCircleProductCard(p)));
+          carousel.className = "story-carousel";
+          group.items.forEach((p) => carousel.appendChild(buildStoryProductCard(p, group.title)));
+
+          prevBtn.addEventListener("click", () => {
+            carousel.scrollBy({ left: -186, behavior: "smooth" });
+          });
+          nextBtn.addEventListener("click", () => {
+            carousel.scrollBy({ left: 186, behavior: "smooth" });
+          });
+
+          let rafId = null;
+          carousel.addEventListener(
+            "scroll",
+            () => {
+              if (rafId) cancelAnimationFrame(rafId);
+              rafId = requestAnimationFrame(() => syncStoryCarouselFocus(carousel));
+            },
+            { passive: true }
+          );
+
+          wrap.appendChild(prevBtn);
+          wrap.appendChild(carousel);
+          wrap.appendChild(nextBtn);
           section.appendChild(head);
-          section.appendChild(carousel);
+          section.appendChild(wrap);
+
+          requestAnimationFrame(() => syncStoryCarouselFocus(carousel));
         } else {
           const grid = document.createElement("div");
           grid.className = `product-grid ${group.items.length === 1 ? "single-item" : ""}`;
