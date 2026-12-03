@@ -140,70 +140,28 @@
       background: rgba(255, 255, 255, 0.98);
       backdrop-filter: blur(8px);
       border-bottom: 1px solid var(--border);
-      padding: 10px 12px;
-      display: grid;
-      grid-template-columns: 1fr auto 1fr;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .header-left {
+      padding: 6px 12px 8px;
       display: flex;
       flex-direction: column;
-      align-items: flex-start;
-      justify-content: center;
-      min-width: 0;
+      gap: 6px;
     }
 
-    .header-center {
+    .header-top-meta {
       display: flex;
       align-items: center;
-      justify-content: center;
-    }
-
-    .header-logo-frame {
-      height: 54px;
-      width: 176px;
-      background: #ffffff;
-      border: 1px solid var(--border);
-      border-radius: 13px;
-      padding: 4px 8px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      box-shadow: 0 3px 10px rgba(15, 36, 56, 0.06);
-    }
-
-    .header-logo-img {
-      max-width: 100%;
-      max-height: 100%;
-      width: auto;
-      height: auto;
-      object-fit: contain;
-      display: block;
-    }
-
-    .mini-logo-fallback {
-      height: 46px;
-      padding: 0 16px;
-      border-radius: 12px;
-      background: linear-gradient(135deg, var(--teal), #12947f);
-      color: #ffffff;
-      font-weight: 800;
-      font-size: 1.05rem;
-      display: grid;
-      place-items: center;
+      justify-content: space-between;
+      gap: 8px;
     }
 
     .header-user {
       margin: 0;
-      font-size: 0.72rem;
+      font-size: 0.74rem;
       color: var(--ink-muted);
       font-weight: 700;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      max-width: 100%;
+      max-width: 60%;
     }
 
     .header-actions {
@@ -214,18 +172,32 @@
       flex-shrink: 0;
     }
 
-    .status-dot {
-      font-size: 0.72rem;
-      font-weight: 700;
-      padding: 5px 9px;
-      border-radius: 999px;
-      background: var(--bg-tint);
-      color: var(--teal-dark);
+    .header-logo-band {
+      width: 100%;
+      height: 68px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
     }
 
-    .status-dot.off {
-      background: var(--err-bg);
-      color: var(--err-ink);
+    .header-logo-img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+
+    .mini-logo-fallback {
+      width: 100%;
+      height: 54px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--teal), #12947f);
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 1.25rem;
+      display: grid;
+      place-items: center;
     }
 
     /* --- CORPS --- */
@@ -342,13 +314,42 @@
       flex-shrink: 0;
     }
 
-    /* --- BARRE DE CATÉGORIES --- */
-    .cat-scroller {
+    /* --- NAVIGATION PAR RAYONS (CATÉGORIES NOMBREUSES) --- */
+    .cat-nav-wrap {
       display: flex;
+      align-items: center;
       gap: 8px;
-      overflow-x: auto;
-      padding-bottom: 8px;
       margin-bottom: 14px;
+    }
+
+    .cat-picker-btn {
+      flex: 0 0 auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border: 1px solid #b8e3cf;
+      background: var(--bg-tint);
+      color: var(--teal-dark);
+      padding: 8px 12px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 0.78rem;
+      cursor: pointer;
+      white-space: nowrap;
+      box-shadow: 0 2px 8px rgba(11, 122, 107, 0.1);
+    }
+
+    .cat-picker-btn:active {
+      transform: scale(0.98);
+    }
+
+    .cat-scroller {
+      flex: 1 1 auto;
+      min-width: 0;
+      display: flex;
+      gap: 7px;
+      overflow-x: auto;
+      padding: 2px 0 4px;
       scrollbar-width: none;
     }
 
@@ -361,10 +362,10 @@
       border: 1px solid var(--border);
       background: var(--bg-card);
       color: var(--ink);
-      padding: 8px 14px;
+      padding: 7px 13px;
       border-radius: 999px;
       font-weight: 700;
-      font-size: 0.8rem;
+      font-size: 0.79rem;
       cursor: pointer;
       transition: all 0.15s ease;
     }
@@ -376,6 +377,103 @@
       box-shadow: 0 4px 12px rgba(11, 122, 107, 0.22);
     }
 
+    /* Tiroir / Grille rapide des rayons */
+    .cat-drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 55;
+      background: rgba(15, 36, 56, 0.55);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .cat-drawer-sheet {
+      width: 100%;
+      max-width: 480px;
+      max-height: 78vh;
+      background: #ffffff;
+      border-radius: 22px 22px 0 0;
+      padding: 16px 14px calc(18px + env(safe-area-inset-bottom));
+      box-shadow: 0 -10px 30px rgba(15, 36, 56, 0.18);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      overflow: hidden;
+    }
+
+    .cat-drawer-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .cat-drawer-head h3 {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 800;
+    }
+
+    .cat-drawer-filter {
+      padding: 8px 12px !important;
+      font-size: 0.85rem !important;
+      border-radius: 999px !important;
+    }
+
+    .cat-drawer-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 9px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+
+    .cat-tile {
+      border: 1px solid var(--border);
+      background: var(--bg-app);
+      border-radius: 14px;
+      padding: 10px 11px;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+
+    .cat-tile.active {
+      background: var(--teal);
+      border-color: var(--teal);
+      color: #ffffff;
+    }
+
+    .cat-tile-name {
+      font-size: 0.82rem;
+      font-weight: 800;
+      line-height: 1.25;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .cat-tile-count {
+      flex-shrink: 0;
+      font-size: 0.7rem;
+      font-weight: 800;
+      padding: 3px 7px;
+      border-radius: 999px;
+      background: var(--bg-tint);
+      color: var(--teal-dark);
+    }
+
+    .cat-tile.active .cat-tile-count {
+      background: rgba(255, 255, 255, 0.22);
+      color: #ffffff;
+    }
+
     /* --- SECTION PAR CATÉGORIE --- */
     .cat-section {
       background: var(--bg-card);
@@ -384,7 +482,7 @@
       padding: 14px 12px;
       margin-bottom: 16px;
       box-shadow: var(--shadow-card);
-      scroll-margin-top: 76px;
+      scroll-margin-top: 112px;
     }
 
     .cat-section-head {
@@ -392,7 +490,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      padding: 0 2px 12px;
+      padding: 0 2px 10px;
       margin-bottom: 12px;
       border-bottom: 1px solid var(--border);
     }
@@ -416,8 +514,14 @@
       display: inline-block;
     }
 
+    .cat-head-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
     .cat-badge-count {
-      font-size: 0.73rem;
+      font-size: 0.72rem;
       font-weight: 700;
       color: var(--teal-dark);
       background: var(--bg-tint);
@@ -425,6 +529,123 @@
       border-radius: 999px;
     }
 
+    .cat-see-all {
+      border: none;
+      background: transparent;
+      color: var(--teal);
+      font-size: 0.75rem;
+      font-weight: 800;
+      cursor: pointer;
+      padding: 3px 5px;
+    }
+
+    /* --- CARROUSEL EN FENÊTRES CIRCULAIRES (MODE "TOUT") --- */
+    .circle-carousel {
+      display: flex;
+      gap: 14px;
+      overflow-x: auto;
+      padding: 4px 4px 10px;
+      scroll-snap-type: x mandatory;
+      scrollbar-width: none;
+    }
+
+    .circle-carousel::-webkit-scrollbar {
+      display: none;
+    }
+
+    .circle-prod-card {
+      flex: 0 0 132px;
+      scroll-snap-align: start;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 6px;
+    }
+
+    .circle-window {
+      position: relative;
+      width: 112px;
+      height: 112px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 2.5px solid #cde8dc;
+      box-shadow: 0 6px 16px rgba(11, 122, 107, 0.12);
+      padding: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: zoom-in;
+      transition: transform 0.18s ease, border-color 0.18s ease;
+    }
+
+    .circle-window:hover {
+      transform: scale(1.04);
+      border-color: var(--teal);
+    }
+
+    .circle-window img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      border-radius: 50%;
+      display: block;
+    }
+
+    .circle-promo-dot {
+      position: absolute;
+      top: 2px;
+      right: 2px;
+      font-size: 0.62rem;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: var(--amber-soft);
+      color: var(--amber);
+      border: 1px solid #f7d68d;
+    }
+
+    .circle-prod-name {
+      margin: 0;
+      font-size: 0.8rem;
+      font-weight: 800;
+      color: var(--ink);
+      line-height: 1.2;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      line-clamp: 2;
+      overflow: hidden;
+      min-height: 2.4em;
+    }
+
+    .circle-prod-price {
+      font-size: 0.76rem;
+      font-weight: 800;
+      color: var(--teal-dark);
+      background: var(--teal-soft);
+      padding: 3px 8px;
+      border-radius: 999px;
+    }
+
+    .circle-add-btn {
+      border: none;
+      border-radius: 999px;
+      background: var(--teal);
+      color: #ffffff;
+      font-size: 0.74rem;
+      font-weight: 800;
+      padding: 6px 12px;
+      cursor: pointer;
+      width: 100%;
+      transition: background 0.15s ease;
+    }
+
+    .circle-add-btn:hover {
+      background: var(--teal-dark);
+    }
+
+    /* --- GRILLE CLASSIQUE (QUAND UN RAYON PRÉCIS EST CHOISI) --- */
     .product-grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -927,26 +1148,23 @@
     <!-- 2. APPLICATION CLIENT APRÈS CONNEXION -->
     <div id="main-app" class="hidden" style="display: flex; flex-direction: column; flex: 1;">
       <header class="app-header">
-        <div class="header-left">
+        <div class="header-top-meta">
           <p id="session-info" class="header-user"></p>
-        </div>
-
-        <div class="header-center">
-          <div class="header-logo-frame" id="header-logo-frame">
-            <img
-              src="./pictures/logo.JPG"
-              alt="Logo O'Market"
-              class="header-logo-img"
-              onerror="document.getElementById('header-logo-frame').classList.add('hidden'); document.getElementById('header-logo-fallback').classList.remove('hidden');"
-            />
+          <div class="header-actions">
+            <span id="net-badge" class="status-dot">En ligne</span>
+            <button id="logout-btn" class="btn btn-ghost" type="button" style="padding: 5px 10px; font-size: 0.75rem;">Quitter</button>
           </div>
-          <div id="header-logo-fallback" class="mini-logo-fallback hidden">O'Market</div>
         </div>
 
-        <div class="header-actions">
-          <span id="net-badge" class="status-dot">En ligne</span>
-          <button id="logout-btn" class="btn btn-ghost" type="button" style="padding: 6px 9px; font-size: 0.75rem;">Quitter</button>
+        <div class="header-logo-band" id="header-logo-frame">
+          <img
+            src="./pictures/logo.JPG"
+            alt="Logo O'Market"
+            class="header-logo-img"
+            onerror="document.getElementById('header-logo-frame').classList.add('hidden'); document.getElementById('header-logo-fallback').classList.remove('hidden');"
+          />
         </div>
+        <div id="header-logo-fallback" class="mini-logo-fallback hidden">O'Market</div>
       </header>
 
       <main class="app-body">
@@ -967,9 +1185,14 @@
             <button type="button" id="search-clear-btn" class="search-clear hidden" aria-label="Effacer la recherche">✕</button>
           </div>
 
-          <div id="category-bar" class="cat-scroller">
-            <button class="cat-pill active" data-cat="all" type="button">Tout</button>
-            <button class="cat-pill" data-cat="promo" type="button">Promos</button>
+          <div class="cat-nav-wrap">
+            <button type="button" id="open-cat-drawer-btn" class="cat-picker-btn" aria-label="Voir tous les rayons">
+              ☰ Rayons (<span id="cat-count-badge">0</span>)
+            </button>
+            <div id="category-bar" class="cat-scroller">
+              <button class="cat-pill active" data-cat="all" type="button">Tout</button>
+              <button class="cat-pill" data-cat="promo" type="button">Promos</button>
+            </div>
           </div>
 
           <div id="products-list"></div>
@@ -1122,6 +1345,24 @@
     </div>
   </div>
 
+  <!-- TIROIR TOUS LES RAYONS -->
+  <div id="cat-drawer" class="cat-drawer-backdrop hidden" role="dialog" aria-modal="true" aria-label="Tous les rayons">
+    <div class="cat-drawer-sheet">
+      <div class="cat-drawer-head">
+        <h3>Choisir un rayon</h3>
+        <button type="button" id="close-cat-drawer-btn" class="btn btn-ghost" style="padding: 6px 11px; font-size: 0.78rem;">Fermer</button>
+      </div>
+      <input
+        type="search"
+        id="cat-drawer-search"
+        class="cat-drawer-filter"
+        placeholder="Filtrer les rayons (ex: Boissons, Épices, Viandes...)"
+        autocomplete="off"
+      />
+      <div id="cat-drawer-grid" class="cat-drawer-grid"></div>
+    </div>
+  </div>
+
   <!-- VISIONNEUSE IMAGE COMPLÈTE -->
   <div id="img-lightbox" class="lightbox hidden" role="dialog" aria-modal="true" aria-label="Aperçu produit">
     <div class="lightbox-card">
@@ -1221,6 +1462,12 @@
       searchInput: document.getElementById("search-input"),
       searchClearBtn: document.getElementById("search-clear-btn"),
       categoryBar: document.getElementById("category-bar"),
+      openCatDrawerBtn: document.getElementById("open-cat-drawer-btn"),
+      catCountBadge: document.getElementById("cat-count-badge"),
+      catDrawer: document.getElementById("cat-drawer"),
+      closeCatDrawerBtn: document.getElementById("close-cat-drawer-btn"),
+      catDrawerSearch: document.getElementById("cat-drawer-search"),
+      catDrawerGrid: document.getElementById("cat-drawer-grid"),
       productsList: document.getElementById("products-list"),
       lightbox: document.getElementById("img-lightbox"),
       lightboxImg: document.getElementById("lightbox-img"),
@@ -1287,7 +1534,7 @@
     }
 
     function stripAccents(str) {
-      return (str || "").normalize("NFD").replace(/[̀-ͯ]/g, "");
+      return (str || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
     }
 
     function haversineKm(lat1, lng1, lat2, lng2) {
@@ -1521,7 +1768,7 @@
         .replace(/h/g, "")
         .replace(/z/g, "s")
         .replace(/w/g, "v")
-        .replace(/([a-z]) +/g, "$1");
+        .replace(/([a-z])\1+/g, "$1");
       if (w.length > 3) {
         w = w.replace(/[ets]$/, "");
       }
@@ -1615,7 +1862,7 @@
           qty = parseFloat(numM[1].replace(",", ".")) || qty;
         } else {
           for (const [nw, val] of Object.entries(NUM_WORDS)) {
-            if (new RegExp(`\b${nw}\b`).test(win)) {
+            if (new RegExp(`\\b${nw}\\b`).test(win)) {
               qty = val;
               break;
             }
@@ -1759,7 +2006,94 @@
       } catch {}
     }
 
+    function selectCategory(catId) {
+      state.activeCat = catId;
+      renderCategories();
+      renderProducts();
+      const activePill = el.categoryBar.querySelector(".cat-pill.active");
+      if (activePill) {
+        activePill.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+      }
+    }
+
+    function renderCategoryDrawer(filterText = "") {
+      if (!el.catDrawerGrid) return;
+      const q = stripAccents(filterText.trim().toLowerCase());
+      const countsByCat = new Map();
+      let promoCount = 0;
+
+      state.products.forEach((p) => {
+        if (p.is_sponsored) promoCount += 1;
+        const k = p.category_id != null ? String(p.category_id) : "other";
+        countsByCat.set(k, (countsByCat.get(k) || 0) + 1);
+      });
+
+      const entries = [
+        { id: "all", name: "Tout le marché", count: state.products.length },
+        { id: "promo", name: "Promos & Offres", count: promoCount },
+        ...state.categories.map((c) => ({
+          id: c.id,
+          name: c.name,
+          count: countsByCat.get(String(c.id)) || 0
+        }))
+      ].filter((item) => !q || stripAccents(item.name.toLowerCase()).includes(q));
+
+      el.catDrawerGrid.innerHTML = "";
+      if (!entries.length) {
+        el.catDrawerGrid.innerHTML = `<p class="muted" style="grid-column: 1 / -1; margin: 6px 0;">Aucun rayon trouvé.</p>`;
+        return;
+      }
+
+      entries.forEach((item) => {
+        const tile = document.createElement("button");
+        tile.type = "button";
+        tile.className = `cat-tile ${String(state.activeCat) === String(item.id) ? "active" : ""}`;
+        tile.innerHTML = `
+          <span class="cat-tile-name">${item.name}</span>
+          <span class="cat-tile-count">${item.count}</span>
+        `;
+        tile.addEventListener("click", () => {
+          selectCategory(item.id);
+          closeCategoryDrawer();
+        });
+        el.catDrawerGrid.appendChild(tile);
+      });
+    }
+
+    function openCategoryDrawer() {
+      if (!el.catDrawer) return;
+      el.catDrawerSearch.value = "";
+      renderCategoryDrawer("");
+      el.catDrawer.classList.remove("hidden");
+      setTimeout(() => el.catDrawerSearch.focus(), 60);
+    }
+
+    function closeCategoryDrawer() {
+      if (!el.catDrawer) return;
+      el.catDrawer.classList.add("hidden");
+    }
+
+    if (el.openCatDrawerBtn) {
+      el.openCatDrawerBtn.addEventListener("click", openCategoryDrawer);
+    }
+    if (el.closeCatDrawerBtn) {
+      el.closeCatDrawerBtn.addEventListener("click", closeCategoryDrawer);
+    }
+    if (el.catDrawer) {
+      el.catDrawer.addEventListener("click", (e) => {
+        if (e.target === el.catDrawer) closeCategoryDrawer();
+      });
+    }
+    if (el.catDrawerSearch) {
+      el.catDrawerSearch.addEventListener("input", () => {
+        renderCategoryDrawer(el.catDrawerSearch.value);
+      });
+    }
+
     function renderCategories() {
+      if (el.catCountBadge) {
+        el.catCountBadge.textContent = state.categories.length;
+      }
       el.categoryBar.innerHTML = "";
       const baseBtns = [
         { id: "all", label: "Tout" },
@@ -1770,11 +2104,7 @@
         btn.className = `cat-pill ${state.activeCat === b.id ? "active" : ""}`;
         btn.textContent = b.label;
         btn.type = "button";
-        btn.addEventListener("click", () => {
-          state.activeCat = b.id;
-          renderCategories();
-          renderProducts();
-        });
+        btn.addEventListener("click", () => selectCategory(b.id));
         el.categoryBar.appendChild(btn);
       });
 
@@ -1783,11 +2113,7 @@
         btn.className = `cat-pill ${String(state.activeCat) === String(c.id) ? "active" : ""}`;
         btn.textContent = c.name;
         btn.type = "button";
-        btn.addEventListener("click", () => {
-          state.activeCat = c.id;
-          renderCategories();
-          renderProducts();
-        });
+        btn.addEventListener("click", () => selectCategory(c.id));
         el.categoryBar.appendChild(btn);
       });
     }
@@ -1841,6 +2167,42 @@
         const retryBtn = document.getElementById("retry-products-btn");
         if (retryBtn) retryBtn.addEventListener("click", loadProducts);
       }
+    }
+
+    function buildCircleProductCard(p) {
+      const unit = p.unit_label || "unité";
+      const step = Number(p.unit_step || 1);
+      const card = document.createElement("article");
+      card.className = "circle-prod-card";
+
+      card.innerHTML = `
+        <div class="circle-window" title="Voir en grand">
+          ${p.image_url ? `<img src="${p.image_url}" alt="${p.name}" loading="lazy" />` : `<span class="muted" style="font-size:0.7rem;">Sans photo</span>`}
+          ${p.is_sponsored ? `<span class="circle-promo-dot">Promo</span>` : ""}
+        </div>
+        <h4 class="circle-prod-name">${p.name}</h4>
+        <div class="circle-prod-price">${fmt(p.price)} / ${unit}</div>
+        <button type="button" class="circle-add-btn">+ ${step} ${unit}</button>
+      `;
+
+      const win = card.querySelector(".circle-window");
+      if (p.image_url) {
+        win.addEventListener("click", () => {
+          openLightbox(p.image_url, `${p.name} — ${fmt(p.price)} / ${unit}`);
+        });
+      }
+
+      card.querySelector(".circle-add-btn").addEventListener("click", () => {
+        addToCart({
+          product_id: p.id,
+          product_name: p.name,
+          unit_label: unit,
+          unit_price: Number(p.price),
+          quantity: step
+        });
+      });
+
+      return card;
     }
 
     function buildProductCard(p) {
@@ -1936,10 +2298,12 @@
             ? catNames.get(String(p.category_id))
             : "Autres rayons";
         if (!groups.has(key)) {
-          groups.set(key, { title: label, items: [] });
+          groups.set(key, { rawId: p.category_id, title: label, items: [] });
         }
         groups.get(key).items.push(p);
       });
+
+      const isCircleCarouselMode = state.activeCat === "all" && !state.searchQuery;
 
       el.productsList.innerHTML = "";
       groups.forEach((group, key) => {
@@ -1951,15 +2315,31 @@
         head.className = "cat-section-head";
         head.innerHTML = `
           <h3 class="cat-section-title">${group.title}</h3>
-          <span class="cat-badge-count">${group.items.length} article${group.items.length > 1 ? "s" : ""}</span>
+          <div class="cat-head-right">
+            <span class="cat-badge-count">${group.items.length} article${group.items.length > 1 ? "s" : ""}</span>
+            ${isCircleCarouselMode && group.rawId != null ? `<button type="button" class="cat-see-all">Ouvrir →</button>` : ""}
+          </div>
         `;
 
-        const grid = document.createElement("div");
-        grid.className = `product-grid ${group.items.length === 1 ? "single-item" : ""}`;
-        group.items.forEach((p) => grid.appendChild(buildProductCard(p)));
+        const seeAllBtn = head.querySelector(".cat-see-all");
+        if (seeAllBtn) {
+          seeAllBtn.addEventListener("click", () => selectCategory(group.rawId));
+        }
 
-        section.appendChild(head);
-        section.appendChild(grid);
+        if (isCircleCarouselMode) {
+          const carousel = document.createElement("div");
+          carousel.className = "circle-carousel";
+          group.items.forEach((p) => carousel.appendChild(buildCircleProductCard(p)));
+          section.appendChild(head);
+          section.appendChild(carousel);
+        } else {
+          const grid = document.createElement("div");
+          grid.className = `product-grid ${group.items.length === 1 ? "single-item" : ""}`;
+          group.items.forEach((p) => grid.appendChild(buildProductCard(p)));
+          section.appendChild(head);
+          section.appendChild(grid);
+        }
+
         el.productsList.appendChild(section);
       });
     }
